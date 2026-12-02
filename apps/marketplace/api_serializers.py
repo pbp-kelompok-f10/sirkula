@@ -14,16 +14,17 @@ class ProductSerializer(serializers.ModelSerializer):
     gallery = ProductImageSerializer(many=True, read_only=True)
     barter_wanted_list = serializers.ReadOnlyField()
     seller = serializers.PrimaryKeyRelatedField(read_only=True)
+    seller_username = serializers.CharField(source="seller.username", read_only=True)
 
     class Meta:
         model = Product
         fields = (
-            "id", "seller", "listing_type", "name", "brand", "size", "price",
+            "id", "seller", "seller_username", "listing_type", "name", "brand", "size", "price",
             "image", "description", "usage_duration", "barter_reason",
             "barter_wanted", "barter_wanted_list", "location", "is_available",
             "gallery", "created_at", "updated_at",
         )
-        read_only_fields = ("id", "seller", "created_at", "updated_at")
+        read_only_fields = ("id", "seller", "seller_username", "created_at", "updated_at")
 
 
 class SavedPlaceSerializer(serializers.ModelSerializer):
