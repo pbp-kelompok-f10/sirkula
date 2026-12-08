@@ -21,9 +21,21 @@ class MarketplaceApiTests(APITestCase):
         self.hidden = Product.objects.create(seller=self.user, name="Hidden", price=200, is_available=False)
 
     def test_public_catalog_and_detail(self):
+        barter = Product.objects.create(
+            seller=self.user,
+            name="Barter Shirt",
+            listing_type=Product.ListingType.BARTER,
+            price=50,
+            location="Depok",
+        )
         response = self.client.get("/products/", {"q": "jacket", "min_price": "90"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual([item["id"] for item in response.data], [self.product.pk])
+        self.assertEqual(response.data[0]["seller_username"], "seller")
+        barter_response = self.client.get("/products/", {"listing_type": "BARTER"})
+        self.assertEqual([item["id"] for item in barter_response.data], [barter.pk])
+        sorted_response = self.client.get("/products/", {"sort": "price_asc"})
+        self.assertEqual([item["id"] for item in sorted_response.data], [barter.pk, self.product.pk])
         self.assertEqual(self.client.get(f"/products/{self.hidden.pk}/").status_code, 200)
         self.assertEqual(self.client.get("/products/", {"min_price": "bad"}).status_code, 400)
 
@@ -76,10 +88,15 @@ class MarketplaceApiTests(APITestCase):
         near = Store.objects.create(name="Near", slug="near", address="Here", latitude=-6.2, longitude=106.8)
         Store.objects.create(name="Far", slug="far", address="Away", latitude=-7, longitude=107)
         Listing.objects.create(store=near, title="Coat", slug="coat", listing_type="thrift", latitude=-6.2, longitude=106.8)
+        Listing.objects.create(store=near, title="Swap Tee", slug="swap-tee", listing_type="barter", latitude=-6.2, longitude=106.8)
         response = self.client.get("/map/nearby/", {"location": "center", "radius": 3})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["center"]["source"], "predefined")
-        self.assertEqual(response.data["counts"], {"stores": 1, "listings": 1})
+        self.assertEqual(response.data["counts"], {"stores": 1, "listings": 2})
+        filtered = self.client.get("/map/nearby/", {"location": "center", "radius": 3, "listing_type": "barter"})
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(filtered.data["counts"], {"stores": 1, "listings": 1})
+        self.assertEqual(filtered.data["listings"][0]["title"], "Swap Tee")
         self.assertEqual(self.client.get("/map/nearby/", {"lat": 91, "lon": 0}).status_code, 400)
         self.assertEqual(self.client.get("/map/nearby/", {"lat": 0}).status_code, 400)
         self.assertEqual(self.client.get("/map/reverse-geocode/", {"lat": 0, "lon": 181}).status_code, 400)

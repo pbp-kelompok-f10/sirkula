@@ -28,18 +28,26 @@ class CatalogView(generics.ListAPIView):
         query = params.get("q", "").strip()
         size = params.get("size", "").strip()
         location = params.get("location", "").strip()
+        listing_type = params.get("listing_type", "").strip().upper()
+        sort = params.get("sort", "").strip().lower()
         if query:
             products = products.filter(name__icontains=query)
         if size:
             products = products.filter(size__iexact=size)
         if location:
             products = products.filter(location__icontains=location)
+        if listing_type in (Product.ListingType.THRIFT, Product.ListingType.BARTER):
+            products = products.filter(listing_type=listing_type)
         for field, lookup in (("min_price", "price__gte"), ("max_price", "price__lte")):
             value = params.get(field, "").strip()
             if value:
                 if not value.isascii() or not value.isdigit():
                     raise serializers.ValidationError({field: "Enter a non-negative integer."})
                 products = products.filter(**{lookup: value})
+        if sort == "price_asc":
+            products = products.order_by("price", "-created_at")
+        elif sort == "price_desc":
+            products = products.order_by("-price", "-created_at")
         return products
 
 
@@ -167,8 +175,12 @@ def nearby(request):
     except LocationServiceError as error:
         return Response({"detail": str(error)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
     query = request.query_params.get("q", "").strip()
+    listing_type = request.query_params.get("listing_type", "").strip().lower()
     stores = Store.objects.filter(is_active=True)
     listings = Listing.objects.filter(is_available=True, store__is_active=True).select_related("store")
+    if listing_type in (Listing.ListingType.THRIFT, Listing.ListingType.BARTER):
+        listings = listings.filter(listing_type=listing_type)
+        stores = stores.filter(listings__is_available=True, listings__listing_type=listing_type).distinct()
     if query:
         stores = stores.filter(Q(name__icontains=query) | Q(description__icontains=query) | Q(address__icontains=query))
         listings = listings.filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(store__name__icontains=query))
