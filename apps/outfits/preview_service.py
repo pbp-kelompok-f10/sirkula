@@ -8,7 +8,7 @@ from django.db.models import F
 from django.http import Http404
 
 from .api_client import WardrobeAPIClient, WardrobeAPIError, identifier
-from .models import OutfitPreviewAttempt, OutfitUserPreviewBudget, WardrobeAPIAccount, WardrobeAPIMapping
+from .models import OutfitPreviewAttempt, OutfitPreviewBudget, OutfitUserPreviewBudget, WardrobeAPIAccount, WardrobeAPIMapping
 from .sync import account_lease, category_type
 
 PREVIEW_LABEL = "Ilustrasi AI; detail pakaian dan ukuran dapat berbeda."
@@ -91,7 +91,15 @@ def read_preview_status(user, conversation):
 
 
 def enqueue_preview(user, conversation):
-    if not settings.OUTFITS_PREVIEW_ENABLED or settings.OUTFITS_PREVIEW_MAX_REQUESTS <= 0:
+    if not settings.OUTFITS_PREVIEW_ENABLED:
+        raise WardrobeAPIError("Generate preview dinonaktifkan sampai batas atau kuota disetujui.", code="preview_disabled")
+    enforce_limits = getattr(settings, "OUTFITS_PREVIEW_ENV", "prod") != "dev"
+    user_limit = settings.OUTFITS_PREVIEW_MAX_REQUESTS if enforce_limits else None
+    global_limit = getattr(settings, "OUTFITS_PREVIEW_GLOBAL_MAX_REQUESTS", None) if enforce_limits else None
+    if enforce_limits and (
+        (user_limit is not None and user_limit <= 0)
+        or (global_limit is not None and global_limit <= 0)
+    ):
         raise WardrobeAPIError("Generate preview dinonaktifkan sampai batas atau kuota disetujui.", code="preview_disabled")
     client = WardrobeAPIClient()
     with account_lease(user, client) as (account, renew):
@@ -100,10 +108,17 @@ def enqueue_preview(user, conversation):
         if existing or conversation.result["api"].get("preview_id"):
             return _status(user, conversation, client, account, ids, pair_key)
         with transaction.atomic():
+            global_budget, _ = OutfitPreviewBudget.objects.get_or_create(pk=1)
+            global_budget = OutfitPreviewBudget.objects.select_for_update().get(pk=global_budget.pk)
             budget, _ = OutfitUserPreviewBudget.objects.get_or_create(owner=user)
             budget = OutfitUserPreviewBudget.objects.select_for_update().get(pk=budget.pk)
-            if budget.attempts >= min(20, settings.OUTFITS_PREVIEW_MAX_REQUESTS):
-                raise WardrobeAPIError("Kuota preview pengguna sudah habis.", code="preview_limit")
+            if enforce_limits:
+                if global_limit is not None and global_budget.attempts >= global_limit:
+                    raise WardrobeAPIError("Kuota preview global sudah habis.", code="preview_limit")
+                if user_limit is not None and budget.attempts >= user_limit:
+                    raise WardrobeAPIError("Kuota preview pengguna sudah habis.", code="preview_limit")
+            global_budget.attempts += 1
+            global_budget.save(update_fields=["attempts"])
             budget.attempts += 1
             budget.save(update_fields=["attempts"])
             attempt = OutfitPreviewAttempt.objects.create(account=account, pair_key=pair_key)
@@ -117,6 +132,7 @@ def enqueue_preview(user, conversation):
                 # Do not permanently poison this pair or consume local quota.
                 with transaction.atomic():
                     attempt.delete()
+                    OutfitPreviewBudget.objects.filter(pk=1, attempts__gt=0).update(attempts=F("attempts") - 1)
                     OutfitUserPreviewBudget.objects.filter(owner=user, attempts__gt=0).update(attempts=F("attempts") - 1)
             raise
         result = _validated_status(data, ids)

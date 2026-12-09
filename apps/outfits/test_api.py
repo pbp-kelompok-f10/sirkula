@@ -19,7 +19,7 @@ from django.urls import reverse
 from apps.wardrobe.models import WardrobeItem, WardrobeItemImage
 from apps.wardrobe.tests.test_private_photos import png_upload
 from .api_client import WardrobeAPIClient, WardrobeAPIError, signed_headers
-from .models import Conversation, Message, WardrobeAPIAccount, WardrobeAPIMapping, OutfitPreviewAttempt, OutfitUserPreviewBudget
+from .models import Conversation, Message, WardrobeAPIAccount, WardrobeAPIMapping, OutfitPreviewAttempt, OutfitPreviewBudget, OutfitUserPreviewBudget
 from .preview_service import PREVIEW_LABEL
 from .sync import canonical_photo, category_type
 
@@ -496,6 +496,47 @@ class APIIntegrationTests(TestCase):
             response = self.client.get(self.preview_url(conversation))
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.json()["preview_status"], state)
+        self.assertEqual(self.remote.preview_calls, 1)
+
+    @override_settings(
+        OUTFITS_PREVIEW_ENABLED=True,
+        OUTFITS_PREVIEW_ENV="prod",
+        OUTFITS_PREVIEW_MAX_REQUESTS=20,
+        OUTFITS_PREVIEW_GLOBAL_MAX_REQUESTS=2,
+    )
+    def test_prod_env_enforces_global_preview_limit_across_users(self):
+        OutfitPreviewBudget.objects.create(pk=1, attempts=2)
+        self.item(self.other, "Celana pengguna lain", "Celana")
+        self.client.force_login(self.other)
+        response = self.client.post(self.index, {"prompt": "best", "request_key": uuid4()})
+        self.assertEqual(response.status_code, 302)
+        conversation = Conversation.objects.get(owner=self.other)
+        self.assertEqual(conversation.result["api"]["preview_start_status"], "limit_reached")
+        self.assertEqual(self.remote.preview_calls, 0)
+
+    @override_settings(
+        OUTFITS_PREVIEW_ENABLED=True,
+        OUTFITS_PREVIEW_ENV="dev",
+        OUTFITS_PREVIEW_MAX_REQUESTS=1,
+        OUTFITS_PREVIEW_GLOBAL_MAX_REQUESTS=1,
+    )
+    def test_dev_env_disables_both_global_and_per_user_preview_limits(self):
+        OutfitPreviewBudget.objects.create(pk=1, attempts=500)
+        OutfitUserPreviewBudget.objects.create(owner=self.owner, attempts=500)
+        _, conversation = self.start()
+        self.assertEqual(conversation.result["api"]["preview_start_status"], "queued")
+        self.assertEqual(self.remote.preview_calls, 1)
+
+    @override_settings(
+        OUTFITS_PREVIEW_ENABLED=True,
+        OUTFITS_PREVIEW_ENV="prod",
+        OUTFITS_PREVIEW_MAX_REQUESTS=50,
+        OUTFITS_PREVIEW_GLOBAL_MAX_REQUESTS=100,
+    )
+    def test_per_user_limit_above_twenty_is_not_clamped(self):
+        OutfitUserPreviewBudget.objects.create(owner=self.owner, attempts=25)
+        _, conversation = self.start()
+        self.assertEqual(conversation.result["api"]["preview_start_status"], "queued")
         self.assertEqual(self.remote.preview_calls, 1)
 
 

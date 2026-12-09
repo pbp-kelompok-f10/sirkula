@@ -222,9 +222,22 @@ WARDROBE_API_URL = os.getenv("WARDROBE_API_URL", "")
 WARDROBE_SECRET = os.getenv("WARDROBE_SECRET", "")
 OUTFITS_PROVIDER = os.getenv("OUTFITS_PROVIDER", "api")
 OUTFITS_API_TIMEOUT_SECONDS = 25
-# Preview generation authorized by the user: up to 20 attempts per user.
+# Preview generation configuration (independent from PRODUCTION).
+# Set OUTFITS_PREVIEW_ENV=dev to disable preview quotas during development/testing,
+# or OUTFITS_PREVIEW_ENV=prod to enforce per-user and global limits.
+def _parse_preview_limit(env_name, default):
+    raw = os.getenv(env_name, default).strip().lower()
+    if raw in {"", "none", "unlimited"}:
+        return None
+    return max(0, int(raw))
+
+
 OUTFITS_PREVIEW_ENABLED = os.getenv("OUTFITS_PREVIEW_ENABLED", "true").lower() == "true"
-OUTFITS_PREVIEW_MAX_REQUESTS = min(20, max(0, int(os.getenv("OUTFITS_PREVIEW_MAX_REQUESTS", "20"))))
+OUTFITS_PREVIEW_ENV = os.getenv("OUTFITS_PREVIEW_ENV", "prod").strip().lower()
+if OUTFITS_PREVIEW_ENV not in {"prod", "dev"}:
+    OUTFITS_PREVIEW_ENV = "prod"
+OUTFITS_PREVIEW_MAX_REQUESTS = _parse_preview_limit("OUTFITS_PREVIEW_MAX_REQUESTS", "20")
+OUTFITS_PREVIEW_GLOBAL_MAX_REQUESTS = _parse_preview_limit("OUTFITS_PREVIEW_GLOBAL_MAX_REQUESTS", "100")
 
 # Discovery Map providers
 NOMINATIM_BASE_URL = os.getenv("NOMINATIM_BASE_URL", "https://nominatim.openstreetmap.org")
