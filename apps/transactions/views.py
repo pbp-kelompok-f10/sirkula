@@ -12,7 +12,7 @@ from apps.marketplace.models import Product
 
 from .cart import Cart
 from .models import Order, OrderItem, OrderStatusHistory, TransactionNotification
-from .payment import mark_order_paid
+from .payment import mark_order_paid, restock_order_products
 
 
 @login_required
@@ -40,6 +40,10 @@ def cart_add(request, product_id):
 
     if not product.is_available:
         messages.error(request, f"{product.name} sudah tidak tersedia.")
+        return redirect("marketplace:product_detail", pk=product.pk)
+
+    if product.seller_id == request.user.pk:
+        messages.error(request, "Kamu tidak bisa membeli produkmu sendiri.")
         return redirect("marketplace:product_detail", pk=product.pk)
 
     cart = Cart(request)
@@ -90,6 +94,10 @@ def thrift_checkout(request):
     items = cart.get_items()
     if not items:
         messages.info(request, "Keranjang masih kosong.")
+        return redirect("transactions:cart")
+
+    if any(item.seller_id == request.user.pk for item in items):
+        messages.error(request, "Kamu tidak bisa membeli produkmu sendiri. Hapus produk itu dari keranjang.")
         return redirect("transactions:cart")
 
     if request.method == "POST":
@@ -265,8 +273,11 @@ def update_transaction_status(request, transaction_id):
         messages.error(request, "Perubahan status tidak valid.")
         return redirect("transactions:detail", transaction_id=transaction.pk)
 
-    transaction.status = next_status
-    transaction.save(update_fields=["status", "updated_at"])
+    with db_transaction.atomic():
+        transaction.status = next_status
+        transaction.save(update_fields=["status", "updated_at"])
+        if next_status == Order.Status.CANCELLED:
+            restock_order_products(transaction)
     OrderStatusHistory.objects.create(
         order=transaction,
         status=next_status,
