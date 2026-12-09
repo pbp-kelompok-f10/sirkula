@@ -17,7 +17,8 @@ Including another URLconf
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import include, path, re_path
+from django.views.static import serve as serve_media
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -43,3 +44,13 @@ if settings.DEBUG:
     ]
     # Serve media files (foto produk) saat development
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+else:
+    # PWS menjalankan Gunicorn tanpa web server terpisah untuk /media/, jadi
+    # Django sendiri yang melayani foto produk dan avatar saat DEBUG=False.
+    urlpatterns += [
+        re_path(
+            r"^%s(?P<path>.*)$" % settings.MEDIA_URL.lstrip("/"),
+            serve_media,
+            {"document_root": settings.MEDIA_ROOT},
+        ),
+    ]

@@ -24,6 +24,10 @@ class BarterAPITests(TestCase):
     def test_offer_ownership_conflicts_and_privacy(self):
         response = self.create_offer()
         self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data['offered_product_name'], 'Offered')
+        self.assertEqual(response.data['requested_product_name'], 'Requested')
+        self.assertEqual(response.data['proposer_username'], 'proposer')
+        self.assertEqual(response.data['recipient_username'], 'recipient')
         self.assertEqual(self.create_offer().status_code, 400)
         self.client.force_authenticate(self.other)
         self.assertEqual(self.client.get(f"/offers/{response.data['id']}/").status_code, 404)

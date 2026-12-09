@@ -4,6 +4,7 @@ from .api_views_drf import (
     GoogleOAuthView,
     LoginView,
     LogoutView,
+    PasswordChangeView,
     ProfileView,
     RegisterView,
 )
@@ -16,4 +17,5 @@ urlpatterns = [
     path('oauth/google/', GoogleOAuthView.as_view(), name='google_oauth'),
     path('logout/', LogoutView.as_view(), name='logout'),
     path('profile/', ProfileView.as_view(), name='profile'),
+    path('password/', PasswordChangeView.as_view(), name='password_change'),
 ]

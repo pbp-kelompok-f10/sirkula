@@ -4,6 +4,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from .forms import MAX_AVATAR_BYTES, generate_internal_username
+from .metrics import successful_transaction_count
 from .models import Profile
 
 User = get_user_model()
@@ -88,6 +89,7 @@ class GoogleOAuthSerializer(serializers.Serializer):
 class ProfileSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source='user.username', read_only=True)
     email = serializers.EmailField(source='user.email', read_only=True)
+    successful_transactions = serializers.SerializerMethodField()
 
     class Meta:
         model = Profile
@@ -101,6 +103,9 @@ class ProfileSerializer(serializers.ModelSerializer):
             'created_at', 'updated_at',
         ]
 
+    def get_successful_transactions(self, obj):
+        return successful_transaction_count(obj.user)
+
     def validate_avatar(self, value):
         if value and value.size > MAX_AVATAR_BYTES:
             raise serializers.ValidationError('Ukuran foto maksimal 2 MB.')
@@ -112,3 +117,25 @@ class ProfileSerializer(serializers.ModelSerializer):
         if old_avatar and old_avatar != (instance.avatar.name if instance.avatar else None):
             instance.avatar.storage.delete(old_avatar)
         return instance
+
+
+class PasswordChangeSerializer(serializers.Serializer):
+    old_password = serializers.CharField(write_only=True, trim_whitespace=False)
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate_old_password(self, value):
+        user = self.context['request'].user
+        if not user.has_usable_password():
+            # Akun Google belum punya password; password lama tidak diperiksa.
+            return value
+        if not user.check_password(value):
+            raise serializers.ValidationError('Password lama salah.')
+        return value
+
+    def validate(self, attrs):
+        user = self.context['request'].user
+        try:
+            password_validation.validate_password(attrs['new_password'], user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'new_password': list(exc.messages)})
+        return attrs

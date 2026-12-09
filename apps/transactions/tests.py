@@ -50,6 +50,29 @@ class TransactionFlowTests(TestCase):
         )
         return order
 
+    def test_seller_cannot_add_own_product_and_sees_edit_link(self):
+        self.client.force_login(self.seller)
+        detail = reverse("marketplace:product_detail", args=[self.product.pk])
+        page = self.client.get(detail)
+        self.assertContains(page, "Ini produkmu")
+        self.assertNotContains(page, reverse("transactions:cart_add", args=[self.product.pk]))
+        self.client.post(reverse("transactions:cart_add", args=[self.product.pk]))
+        self.assertEqual(self.client.session.get("cart", []), [])
+
+    def test_web_cancel_restocks_products(self):
+        order = self.create_order()
+        self.product.is_available = False
+        self.product.save(update_fields=["is_available"])
+        self.client.force_login(self.seller)
+        self.client.post(
+            reverse("transactions:update_status", args=[order.pk]),
+            {"status": "CANCELLED"},
+        )
+        order.refresh_from_db()
+        self.product.refresh_from_db()
+        self.assertEqual(order.status, Order.Status.CANCELLED)
+        self.assertTrue(self.product.is_available)
+
     def test_buyer_can_view_purchase_list(self):
         self.create_order()
         self.client.force_login(self.buyer)

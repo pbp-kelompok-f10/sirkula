@@ -12,7 +12,7 @@ from apps.marketplace.models import Product
 from .api_serializers import CartProductSerializer, CheckoutSerializer, NotificationSerializer, OrderSerializer, OrderStatusSerializer
 from .cart import Cart
 from .models import Order, OrderItem, OrderStatusHistory, TransactionNotification
-from .payment import mark_order_paid
+from .payment import mark_order_paid, restock_order_products
 from .views import SHIPPING_COSTS
 
 
@@ -35,6 +35,8 @@ class CartItemView(APIView):
         product = get_object_or_404(Product, pk=product_id)
         if not product.is_available or product.listing_type != Product.ListingType.THRIFT:
             return Response({'detail': 'Produk tidak tersedia untuk dibeli.'}, status=400)
+        if product.seller_id == request.user.pk:
+            return Response({'detail': 'Kamu tidak bisa membeli produkmu sendiri.'}, status=400)
         Cart(request).add(product)
         return Response(status=204)
 
@@ -55,6 +57,8 @@ class CheckoutView(APIView):
         items = cart.get_items()
         if not items:
             return Response({'detail': 'Keranjang kosong.'}, status=400)
+        if any(p.seller_id == request.user.pk for p in items):
+            return Response({'detail': 'Kamu tidak bisa membeli produkmu sendiri. Hapus produk itu dari keranjang.'}, status=400)
         with transaction.atomic():
             locked = list(Product.objects.select_for_update().filter(pk__in=[p.pk for p in items], is_available=True, listing_type=Product.ListingType.THRIFT).order_by('pk'))
             if len(locked) != len(items):
@@ -115,6 +119,8 @@ class OrderStatusView(APIView):
                 return Response({'detail': 'Perubahan status tidak valid.'}, status=400)
             order.status = next_status
             order.save(update_fields=['status', 'updated_at'])
+            if next_status == Order.Status.CANCELLED:
+                restock_order_products(order)
             OrderStatusHistory.objects.create(order=order, status=next_status, note=f'Status diubah menjadi {order.get_status_display()}.')
             if order.buyer_id:
                 TransactionNotification.objects.create(recipient=order.buyer, order=order, message=f'Status order {order.order_number} berubah menjadi {order.get_status_display()}.')

@@ -63,3 +63,32 @@ class TransactionAPITests(TestCase):
         order = Order.objects.create(buyer=self.buyer, address='A', phone_number='1', purchase_method='COD', shipping_method='REGULAR', subtotal=10000, total=13500, payment_status='FAILED')
         response = self.client.post(f'/orders/{order.pk}/payment-status/')
         self.assertEqual(response.data['payment_status'], 'FAILED')
+
+    def test_cannot_buy_own_product(self):
+        self.client.force_authenticate(self.seller)
+        response = self.client.post(f'/cart/items/{self.product.pk}/')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('sendiri', response.data['detail'])
+        self.assertEqual(self.client.get('/cart/').data['items'], [])
+
+    def test_checkout_rejects_own_product_already_in_cart(self):
+        own = Product.objects.create(seller=self.buyer, name='Own', price=5000, listing_type=Product.ListingType.THRIFT)
+        session = self.client.session
+        session['cart'] = [str(own.pk)]
+        session.save()
+        response = self.checkout()
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Order.objects.exists())
+        own.refresh_from_db()
+        self.assertTrue(own.is_available)
+
+    def test_cancelling_an_order_restocks_its_products(self):
+        self.add_product()
+        order_id = self.checkout().data['id']
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.is_available)
+        self.client.force_authenticate(self.seller)
+        response = self.client.post(f'/orders/{order_id}/status/', {'status': 'CANCELLED'}, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.product.refresh_from_db()
+        self.assertTrue(self.product.is_available)

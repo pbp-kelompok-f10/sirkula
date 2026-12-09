@@ -39,6 +39,12 @@ class OutfitDRFTests(TestCase):
             response = self.client.post(url, {"prompt": "  best  ", "request_key": str(key)}, format="json")
         self.assertEqual(response.status_code, 201)
         service.assert_called_once_with(user=self.owner, prompt="best", key=key, recommendation="")
+        with patch("apps.outfits.api_views_drf.start_conversation", return_value=self.conversation) as service:
+            response = self.client.post(url, {"prompt": "Cari pasangan", "request_key": str(key), "item": 5}, format="json")
+        self.assertEqual(response.status_code, 201)
+        service.assert_called_once_with(user=self.owner, prompt="Cari pasangan", key=key, recommendation="selected:5")
+        response = self.client.post(url, {"prompt": "x", "request_key": str(key), "item": 5, "recommendation": "best"}, format="json")
+        self.assertEqual(response.status_code, 400)
         with patch("apps.outfits.api_views_drf.start_conversation", side_effect=WardrobeAPIError(code="configuration")):
             response = self.client.post(url, {"prompt": "best", "request_key": str(key)}, format="json")
         self.assertEqual(response.status_code, 503)

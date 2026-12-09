@@ -3,6 +3,19 @@
         form.addEventListener("submit", (event) => {
             if (form.dataset.submitting === "true") { event.preventDefault(); return; }
             form.dataset.submitting = "true";
+            const submitter = event.submitter;
+            if (submitter?.name) {
+                // Tombol nonaktif tidak ikut terkirim; salin pilihannya ke input tersembunyi.
+                let field = form.querySelector('input[type="hidden"][data-submitter]');
+                if (!field) {
+                    field = document.createElement("input");
+                    field.type = "hidden";
+                    field.dataset.submitter = "";
+                    form.append(field);
+                }
+                field.name = submitter.name;
+                field.value = submitter.value;
+            }
             form.setAttribute("aria-busy", "true");
             form.querySelectorAll('button[type="submit"]').forEach((button) => { button.disabled = true; });
         });
@@ -10,6 +23,7 @@
     window.addEventListener("pageshow", () => {
         document.querySelectorAll("[data-start-chat]").forEach((form) => {
             delete form.dataset.submitting;
+            form.querySelector('input[type="hidden"][data-submitter]')?.remove();
             form.removeAttribute("aria-busy");
             form.querySelectorAll('button[type="submit"]').forEach((button) => { button.disabled = false; });
         });
@@ -40,10 +54,9 @@
     const log = document.getElementById("chat-messages");
     log.scrollTop = log.scrollHeight;
     const form = document.getElementById("chat-form");
-    const input = document.getElementById("chat-prompt");
     const errors = document.getElementById("chat-errors");
     const status = document.getElementById("chat-status");
-    const button = form.querySelector('button[type="submit"]');
+    const buttons = form.querySelectorAll('button[type="submit"]');
     const workspace = document.querySelector("[data-preview-status-url]");
     let previewStopped = false;
     let previewPolls = 0;
@@ -116,14 +129,14 @@
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (busy) return;
-        if (!input.value.trim()) { error("Tulis pesan terlebih dahulu."); input.focus(); return; }
         error("");
         previewStopped = true;
         const data = new FormData(form);
+        // Mode dipilih lewat tombol; FormData tidak menyertakan tombol pengirim.
+        data.set("prompt", event.submitter?.value || "Outfit terbaik");
         busy = true;
         form.setAttribute("aria-busy", "true");
-        input.disabled = true;
-        button.disabled = true;
+        buttons.forEach((entry) => { entry.disabled = true; });
         status.textContent = "Menyiapkan rekomendasi…";
         status.hidden = false;
         const controller = new AbortController();
@@ -146,12 +159,11 @@
             error(messages.join(" ") || "Pesan belum dapat dikirim. Buka ulang percakapan dari menu riwayat.");
         } catch {
             // Keep the same key: retrying an uncertain request must not duplicate a turn.
-            error("Hasil pengiriman belum dapat dipastikan. Kirim kembali pesan yang sama atau buka ulang dari menu riwayat.");
+            error("Hasil pengiriman belum dapat dipastikan. Pilih mode yang sama lagi atau buka ulang dari menu riwayat.");
         } finally {
             clearTimeout(timeout);
             busy = false;
-            input.disabled = false;
-            button.disabled = false;
+            buttons.forEach((entry) => { entry.disabled = false; });
             form.removeAttribute("aria-busy");
             status.hidden = true;
             if (!errors.hidden) errors.focus();
