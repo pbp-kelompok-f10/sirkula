@@ -16,19 +16,10 @@
   <a href="https://www.postgresql.org"><img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-prod-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=postgresql"></a>
   <a href="https://sqlite.org"><img alt="SQLite" src="https://img.shields.io/badge/SQLite-dev-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=sqlite"></a>
   <a href="https://tailwindcss.com"><img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-v4-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=tailwindcss"></a>
-  <br>
   <a href="https://maplibre.org"><img alt="MapLibre" src="https://img.shields.io/badge/MapLibre_GL-OpenFreeMap-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=maplibre"></a>
   <a href="https://nominatim.org"><img alt="OpenStreetMap" src="https://img.shields.io/badge/OpenStreetMap-Nominatim-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=openstreetmap"></a>
-  <a href="#-ai-stylist"><img alt="AI Stylist" src="https://img.shields.io/badge/AI_Stylist-OpenRouter-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=openai"></a>
   <a href="https://developers.google.com/identity"><img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth_2.0-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=google"></a>
   <a href="https://zayyan-ramadzaki-sirkula.pws.cs.ui.ac.id"><img alt="PWS" src="https://img.shields.io/badge/Deploy-PWS_Fasilkom_UI-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=icloud"></a>
-  <br>
-  <a href="https://github.com/pbp-kelompok-f10/sirkula/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/pbp-kelompok-f10/sirkula?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=github"></a>
-  <a href="https://github.com/pbp-kelompok-f10/sirkula/issues"><img alt="Issues" src="https://img.shields.io/github/issues/pbp-kelompok-f10/sirkula?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=github"></a>
-  <a href="https://github.com/pbp-kelompok-f10/sirkula/pulls"><img alt="Pull requests" src="https://img.shields.io/github/issues-pr/pbp-kelompok-f10/sirkula?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=github"></a>
-  <a href="https://github.com/pbp-kelompok-f10/sirkula"><img alt="Repo size" src="https://img.shields.io/github/repo-size/pbp-kelompok-f10/sirkula?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=git"></a>
-  <a href="https://github.com/pbp-kelompok-f10/sirkula-mobile"><img alt="Sirkula Mobile" src="https://img.shields.io/badge/Mobile_app-sirkula----mobile-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=flutter"></a>
-  <a href="#%EF%B8%8F-kontribusi"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=git"></a>
 </p>
 
 <br>
