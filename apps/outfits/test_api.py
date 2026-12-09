@@ -123,6 +123,11 @@ class MemoryAPI:
         rows=self.items.get(owner,{})
         if payload["mode"] == "manual":
             top,bottom=payload["baju_id"],payload["celana_id"]
+        elif payload["mode"] == "selected":
+            chosen=payload["item_id"]
+            other="celana" if rows[chosen]["category"]=="baju" else "baju"
+            partner=next(k for k,v in rows.items() if v["category"]==other)
+            top,bottom=(chosen,partner) if other=="celana" else (partner,chosen)
         else:
             tops=[k for k,v in rows.items() if v["category"]=="baju"]
             bottoms=[k for k,v in rows.items() if v["category"]=="celana"]
@@ -188,6 +193,24 @@ class APIIntegrationTests(TestCase):
 
     def preview_url(self, conversation):
         return reverse("outfits:preview",kwargs={"conversation_id":conversation.pk})
+
+    def test_selected_mode_pairs_the_chosen_item(self):
+        from .services import start_conversation
+        from .wardrobe_context import WardrobeUnavailable
+
+        conversation=start_conversation(user=self.owner,prompt="Cari pasangan",key=uuid4(),
+                                        recommendation=f"selected:{self.bottom.pk}",auto_preview=False)
+        account=WardrobeAPIAccount.objects.get(owner=self.owner)
+        mapping=account.mappings.get(item=self.bottom)
+        match=[call for call in self.remote.calls if call[0]=="match"][-1]
+        self.assertEqual(match[2]["mode"],"selected")
+        self.assertEqual(match[2]["item_id"],mapping.api_id)
+        self.assertEqual(conversation.result["api"]["match_mode"],"selected")
+        self.assertEqual(conversation.result["api"]["bottom"]["local_id"],self.bottom.pk)
+        self.assertEqual(conversation.initial_recommendation,f"selected:{self.bottom.pk}")
+        with self.assertRaises(WardrobeUnavailable):
+            start_conversation(user=self.owner,prompt="Cari pasangan",key=uuid4(),
+                               recommendation=f"selected:{self.shoes.pk}",auto_preview=False)
 
     def test_best_syncs_only_owned_active_explicit_categories_and_writes_application_status(self):
         response,conversation=self.start()

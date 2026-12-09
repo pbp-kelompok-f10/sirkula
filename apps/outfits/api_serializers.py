@@ -10,6 +10,16 @@ class StartSerializer(serializers.Serializer):
     prompt = serializers.CharField(max_length=500, trim_whitespace=True)
     request_key = serializers.UUIDField()
     recommendation = serializers.ChoiceField(choices=["", "best", "random"], required=False, allow_blank=True, default="")
+    # Mode "selected": cari pasangan untuk satu pakaian (id Wardrobe lokal).
+    item = serializers.IntegerField(required=False, min_value=1)
+
+    def validate(self, attrs):
+        item = attrs.pop("item", None)
+        if item is not None:
+            if attrs.get("recommendation"):
+                raise serializers.ValidationError({"item": "Pilih salah satu: rekomendasi atau pakaian."})
+            attrs["recommendation"] = f"selected:{item}"
+        return attrs
 
 
 class MessageInputSerializer(serializers.Serializer):
