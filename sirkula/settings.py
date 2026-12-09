@@ -102,6 +102,7 @@ NPM_BIN_PATH = os.getenv('NPM_BIN_PATH', "npm")
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'sirkula.cors.ApiCorsMiddleware',
     # Serve collected static assets from the application image in production.
     # This keeps /static/ working on PWS without an ephemeral filesystem mapping.
     'whitenoise.middleware.WhiteNoiseMiddleware',
@@ -251,3 +252,20 @@ MARKETPLACE_DEFAULT_CENTER = (-6.186486, 106.834091)
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "accounts:me"
 LOGOUT_REDIRECT_URL = "core:home"
+
+# Google OAuth client IDs allowed to authenticate via /api/v1/accounts/oauth/google/.
+# Accepts comma-separated client IDs (e.g., Web, Android, iOS client IDs).
+_raw_google_client_ids = os.getenv(
+    "GOOGLE_OAUTH_CLIENT_IDS",
+    os.getenv("GOOGLE_OAUTH_CLIENT_ID", ""),
+)
+GOOGLE_OAUTH_CLIENT_IDS = [
+    cid.strip() for cid in _raw_google_client_ids.split(",") if cid.strip()
+]
+
+# CORS for Flutter Web clients calling /api/ endpoints.
+_raw_cors_origins = os.getenv("CORS_ALLOWED_ORIGINS", "")
+CORS_ALLOWED_ORIGINS = [
+    origin.strip().rstrip("/") for origin in _raw_cors_origins.split(",") if origin.strip()
+]
+CORS_ALLOW_LOCALHOST = os.getenv("CORS_ALLOW_LOCALHOST", "true").lower() == "true"
