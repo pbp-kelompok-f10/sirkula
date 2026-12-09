@@ -286,3 +286,66 @@ class ApiCorsTests(APITestCase):
             HTTP_ORIGIN='https://evil.example.com',
         )
         self.assertNotIn('Access-Control-Allow-Origin', response)
+
+
+@override_settings(ROOT_URLCONF='apps.accounts.api_urls_drf')
+class AccountsPasswordAndMetricsTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='carol', email='carol@example.com', password='A-strong-passphrase-412'
+        )
+        self.client.force_authenticate(self.user)
+
+    def test_password_change_requires_correct_old_password(self):
+        wrong = self.client.post('/password/', {
+            'old_password': 'wrong', 'new_password': 'Brand-new-passphrase-77',
+        }, format='json')
+        self.assertEqual(wrong.status_code, 400)
+        self.assertIn('old_password', wrong.data)
+        weak = self.client.post('/password/', {
+            'old_password': 'A-strong-passphrase-412', 'new_password': '123',
+        }, format='json')
+        self.assertEqual(weak.status_code, 400)
+        self.assertIn('new_password', weak.data)
+        ok = self.client.post('/password/', {
+            'old_password': 'A-strong-passphrase-412', 'new_password': 'Brand-new-passphrase-77',
+        }, format='json')
+        self.assertEqual(ok.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('Brand-new-passphrase-77'))
+
+    def test_password_change_requires_authentication(self):
+        self.client.force_authenticate(None)
+        response = self.client.post('/password/', {
+            'old_password': 'A-strong-passphrase-412', 'new_password': 'Brand-new-passphrase-77',
+        }, format='json')
+        self.assertEqual(response.status_code, 401)
+
+    def test_successful_transactions_counts_completed_orders_and_barters(self):
+        from apps.bartering.models import BarterOffer
+        from apps.marketplace.models import Product
+        from apps.transactions.models import Order, OrderItem
+
+        seller = User.objects.create_user(username='dave', password='x')
+        bought = Product.objects.create(seller=seller, name='Kaos', price=1000,
+                                        listing_type=Product.ListingType.THRIFT)
+        sold = Product.objects.create(seller=self.user, name='Celana', price=1000,
+                                      listing_type=Product.ListingType.THRIFT)
+        for buyer, product, status in [
+            (self.user, bought, Order.Status.COMPLETED),
+            (seller, sold, Order.Status.COMPLETED),
+            (seller, sold, Order.Status.CANCELLED),
+        ]:
+            order = Order.objects.create(buyer=buyer, address='A', phone_number='1',
+                                         purchase_method='COD', shipping_method='REGULAR',
+                                         subtotal=1000, total=2000, status=status)
+            OrderItem.objects.create(order=order, product=product, price=1000)
+        mine = Product.objects.create(seller=self.user, name='Jaket', price=1,
+                                      listing_type=Product.ListingType.BARTER)
+        theirs = Product.objects.create(seller=seller, name='Topi', price=1,
+                                        listing_type=Product.ListingType.BARTER)
+        BarterOffer.objects.create(proposer=self.user, recipient=seller, requested_product=theirs,
+                                   offered_product=mine, status=BarterOffer.Status.COMPLETED)
+        response = self.client.get('/profile/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['successful_transactions'], 3)

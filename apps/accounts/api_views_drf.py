@@ -1,4 +1,4 @@
-from django.contrib.auth import get_user_model, logout
+from django.contrib.auth import get_user_model, logout, update_session_auth_hash
 from django.db import transaction
 from rest_framework import generics, permissions, status
 from rest_framework.authtoken.models import Token
@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 from .api_serializers import (
     GoogleOAuthSerializer,
     LoginSerializer,
+    PasswordChangeSerializer,
     ProfileSerializer,
     RegisterSerializer,
 )
@@ -132,3 +133,18 @@ class ProfileView(generics.RetrieveUpdateAPIView):
         profile, _ = Profile.objects.get_or_create(user=self.request.user)
         self.check_object_permissions(self.request, profile)
         return profile
+
+
+class PasswordChangeView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        serializer = PasswordChangeSerializer(
+            data=request.data, context={'request': request}
+        )
+        serializer.is_valid(raise_exception=True)
+        user = request.user
+        user.set_password(serializer.validated_data['new_password'])
+        user.save(update_fields=['password'])
+        update_session_auth_hash(request._request, user)
+        return Response({'detail': 'Password berhasil diubah.'})
