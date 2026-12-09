@@ -34,6 +34,7 @@ def representation(request, conversation):
 
 @method_decorator(never_cache, name="dispatch")
 class Conversations(APIView):
+    auto_preview = True
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
@@ -45,7 +46,7 @@ class Conversations(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         try:
-            conversation = start_conversation(user=request.user, prompt=data["prompt"], key=data["request_key"], recommendation=data["recommendation"])
+            conversation = start_conversation(user=request.user, prompt=data["prompt"], key=data["request_key"], recommendation=data["recommendation"], **({} if self.auto_preview else {"auto_preview": False}))
         except (WardrobeAPIError, WardrobeUnavailable, WardrobeChanged, ConversationConflict) as error:
             return service_error(error)
         return Response(representation(request, conversation), status=status.HTTP_201_CREATED)
@@ -61,6 +62,7 @@ class ConversationDetail(APIView):
 
 @method_decorator(never_cache, name="dispatch")
 class ConversationMessages(APIView):
+    auto_preview = True
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, pk):
@@ -69,7 +71,7 @@ class ConversationMessages(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         try:
-            conversation = send_message(user=request.user, conversation_id=pk, prompt=data["prompt"], key=data["request_key"], version=data["version"])
+            conversation = send_message(user=request.user, conversation_id=pk, prompt=data["prompt"], key=data["request_key"], version=data["version"], **({} if self.auto_preview else {"auto_preview": False}))
         except (WardrobeAPIError, WardrobeUnavailable, WardrobeChanged, ConversationConflict) as error:
             return service_error(error)
         return Response(representation(request, conversation))

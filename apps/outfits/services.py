@@ -82,7 +82,7 @@ def _existing_start(user, key, prompt, recommendation):
     return conversation
 
 
-def start_conversation(*, user, prompt, key, recommendation=""):
+def start_conversation(*, user, prompt, key, recommendation="", auto_preview=True):
     existing = _existing_start(user, key, prompt, recommendation)
     if existing:
         return existing
@@ -99,7 +99,7 @@ def start_conversation(*, user, prompt, key, recommendation=""):
             title=reply.title.strip(), result=result,
         )
         _write_pair(conversation, prompt, reply.text, key, 1, status="api" in result)
-    return start_preview_after_match(user, conversation)
+    return start_preview_after_match(user, conversation) if auto_preview else conversation
 
 
 def _existing_turn(conversation, key, prompt):
@@ -109,7 +109,7 @@ def _existing_turn(conversation, key, prompt):
     return message is not None
 
 
-def send_message(*, user, conversation_id, prompt, key, version):
+def send_message(*, user, conversation_id, prompt, key, version, auto_preview=True):
     conversation = Conversation.objects.filter(pk=conversation_id, owner=user).first()
     if conversation is None:
         raise Http404("Percakapan tidak ditemukan.")
@@ -130,4 +130,4 @@ def send_message(*, user, conversation_id, prompt, key, version):
         conversation.version += 1
         conversation.result = result
         conversation.save(update_fields=["version", "result", "updated_at"])
-    return start_preview_after_match(user, conversation)
+    return start_preview_after_match(user, conversation) if auto_preview else conversation

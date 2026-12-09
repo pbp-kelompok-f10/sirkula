@@ -58,3 +58,41 @@ class OutfitDRFTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.data["preview_url"])
         enqueue.assert_not_called()
+
+    def test_mobile_match_and_rematch_never_enqueue_but_explicit_preview_does(self):
+        from types import SimpleNamespace
+
+        reply = SimpleNamespace(title="Padanan", text="Pencocokan selesai")
+        result = {"api": {"match_mode": "best"}, "pieces": []}
+        with (
+            patch("apps.outfits.services._validated_reply", return_value=(reply, result)),
+            patch("apps.outfits.services.lock_and_validate_selection"),
+            patch("apps.outfits.services.start_preview_after_match") as auto_preview,
+            patch("apps.outfits.api_views_drf.enqueue_preview",
+                  return_value={"preview_status": "queued"}) as enqueue,
+        ):
+            first = {"prompt": "best", "request_key": str(uuid4())}
+            start_url = reverse("outfits_drf:matches")
+            response = self.client.post(start_url, first, format="json")
+            self.assertEqual(response.status_code, 201)
+            match_id = response.data["id"]
+            self.assertEqual(self.client.post(start_url, first, format="json").data["id"], match_id)
+
+            match_url = reverse("outfits_drf:match", args=[match_id])
+            follow_up = {"prompt": "acak", "request_key": str(uuid4()), "version": 1}
+            response = self.client.post(match_url, follow_up, format="json")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data["version"], 2)
+            self.assertEqual(self.client.post(match_url, follow_up, format="json").data["version"], 2)
+            auto_preview.assert_not_called()
+            enqueue.assert_not_called()
+
+            self.client.force_authenticate(self.other)
+            self.assertEqual(self.client.post(match_url, follow_up, format="json").status_code, 404)
+            self.client.force_authenticate(self.owner)
+            preview_url = reverse("outfits_drf:preview", args=[match_id])
+            self.assertEqual(self.client.post(f"{preview_url}?version=1", {}, format="json").status_code, 404)
+            enqueue.assert_not_called()
+            response = self.client.post(f"{preview_url}?version=2", {}, format="json")
+            self.assertEqual(response.data["preview_status"], "queued")
+            enqueue.assert_called_once()
