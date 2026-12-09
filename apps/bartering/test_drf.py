@@ -42,8 +42,10 @@ class BarterAPITests(TestCase):
         self.assertFalse(self.offered.is_available)
         self.assertTrue(BarterTransaction.objects.filter(offer_id=offer_id).exists())
         self.assertEqual(self.client.post(f'/offers/{offer_id}/received/').status_code, 400)
+        self.client.post(f'/offers/{offer_id}/agree_mou/')
         self.client.post(f'/offers/{offer_id}/shipping/', {'tracking_number': 'R1'}, format='json')
         self.client.force_authenticate(self.proposer)
+        self.client.post(f'/offers/{offer_id}/agree_mou/')
         self.client.post(f'/offers/{offer_id}/shipping/', {'tracking_number': 'R2'}, format='json')
         self.client.post(f'/offers/{offer_id}/received/')
         self.client.force_authenticate(self.recipient)
@@ -51,3 +53,50 @@ class BarterAPITests(TestCase):
         offer = BarterOffer.objects.get(pk=offer_id)
         self.assertEqual(offer.status, BarterOffer.Status.COMPLETED)
         self.assertIsNotNone(offer.transaction.completed_at)
+
+    def accepted_offer(self):
+        offer_id = self.create_offer().data['id']
+        self.client.force_authenticate(self.recipient)
+        self.client.post(f'/offers/{offer_id}/accept/')
+        return offer_id
+
+    def test_shipping_requires_own_mou_agreement(self):
+        offer_id = self.accepted_offer()
+        response = self.client.post(f'/offers/{offer_id}/shipping/', {'tracking_number': 'R1'}, format='json')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['code'], 'mou_required')
+        self.assertEqual(BarterOffer.objects.get(pk=offer_id).recipient_tracking_number, '')
+
+        # Persetujuan pihak lain tidak berlaku untuk penerima.
+        self.client.force_authenticate(self.proposer)
+        self.assertEqual(self.client.post(f'/offers/{offer_id}/agree_mou/').status_code, 200)
+        self.client.force_authenticate(self.recipient)
+        response = self.client.post(f'/offers/{offer_id}/shipping/', {'tracking_number': 'R1'}, format='json')
+        self.assertEqual(response.status_code, 400)
+
+        response = self.client.post(f'/offers/{offer_id}/agree_mou/')
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNotNone(response.data['recipient_mou_agreed_at'])
+        response = self.client.post(f'/offers/{offer_id}/shipping/', {'tracking_number': 'R1'}, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['recipient_tracking_number'], 'R1')
+
+    def test_mou_agreement_is_per_party_and_idempotent(self):
+        offer_id = self.create_offer().data['id']
+        response = self.client.post(f'/offers/{offer_id}/agree_mou/')
+        self.assertEqual(response.status_code, 200)
+        agreed_at = response.data['proposer_mou_agreed_at']
+        self.assertIsNotNone(agreed_at)
+        self.assertIsNone(response.data['recipient_mou_agreed_at'])
+        again = self.client.post(f'/offers/{offer_id}/agree_mou/')
+        self.assertEqual(again.data['proposer_mou_agreed_at'], agreed_at)
+
+        self.client.force_authenticate(self.other)
+        self.assertEqual(self.client.post(f'/offers/{offer_id}/agree_mou/').status_code, 404)
+
+    def test_mou_cannot_be_agreed_after_the_offer_is_closed(self):
+        offer_id = self.create_offer().data['id']
+        self.client.post(f'/offers/{offer_id}/cancel/')
+        response = self.client.post(f'/offers/{offer_id}/agree_mou/')
+        self.assertEqual(response.status_code, 400)
+        self.assertIsNone(BarterOffer.objects.get(pk=offer_id).proposer_mou_agreed_at)
