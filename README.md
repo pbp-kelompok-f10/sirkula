@@ -7,6 +7,8 @@
   </a>
 </p>
 
+<p align="center"><b>PBP Project — Kelompok F10</b><br>Web app &amp; REST API backend untuk <a href="https://github.com/pbp-kelompok-f10/sirkula-mobile">Sirkula Mobile</a></p>
+
 <p align="center">
   <a href="https://www.python.org"><img alt="Python" src="https://img.shields.io/badge/Python-3.11+-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=python"></a>
   <a href="https://www.djangoproject.com"><img alt="Django" src="https://img.shields.io/badge/Django-5.2-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=django"></a>
@@ -29,24 +31,15 @@
   <a href="#%EF%B8%8F-kontribusi"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=git"></a>
 </p>
 
+<br>
+
 <p align="center">
   <a href="https://youtu.be/n4m08gA4MXA">
     <img src="https://img.youtube.com/vi/n4m08gA4MXA/hqdefault.jpg" alt="Video demo Sirkula" width="640">
   </a>
   <br>
-  <sub>▶️ <b><a href="https://youtu.be/n4m08gA4MXA">Tonton video demo Sirkula di YouTube</a></b></sub>
+  ▶️ <b><a href="https://youtu.be/n4m08gA4MXA">Tonton video demo Sirkula di YouTube</a></b>
 </p>
-
-<p align="center"><b>PBP Project — Kelompok F10</b><br>Web app &amp; REST API backend untuk <a href="https://github.com/pbp-kelompok-f10/sirkula-mobile">Sirkula Mobile</a></p>
-
-<pre align="center">
-ANGGOTA KELOMPOK:
-ZAYYAN RAMADZAKI FIRDAUS (2506550955)
-RAYYAN RADITIA PRAMANA (2506598955)
-ILMAN GHANI AWLIYA (2506656803)
-FAREL BOSTON CORINTHIANS NADEAK (2506548490)
-MARWA MUHLASHON (2506552714)
-</pre>
 
 ## ♻️ Tentang Sirkula 
 Sirkula membantu pengguna menemukan barang layak pakai di sekitar mereka dan memanfaatkan kembali barang yang sudah dimiliki. Pengguna dapat mencari barang preloved, menawarkan barang untuk dijual atau ditukar, serta mendata koleksi pakaian dalam lemari digital.
