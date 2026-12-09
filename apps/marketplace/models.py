@@ -16,13 +16,13 @@ LONGITUDE_VALIDATORS = [
 
 class CoordinateModel(models.Model):
     latitude = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
+        max_digits=9,
+        decimal_places=6,
         validators=LATITUDE_VALIDATORS,
     )
     longitude = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
+        max_digits=9,
+        decimal_places=6,
         validators=LONGITUDE_VALIDATORS,
     )
 
@@ -64,9 +64,8 @@ class SavedPlace(CoordinateModel):
     class Meta:
         ordering = ("-updated_at", "-created_at")
 
-    def limit(self):
-        return SavedPlace.objects.filter(user=self.user).count() < 3
-    
+    MAX_PER_USER = 3
+
     def __str__(self):
         return self.name
 
