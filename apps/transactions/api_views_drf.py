@@ -11,9 +11,9 @@ from rest_framework.views import APIView
 from apps.marketplace.models import Product
 from .api_serializers import CartProductSerializer, CheckoutSerializer, NotificationSerializer, OrderSerializer, OrderStatusSerializer
 from .cart import Cart
-from .midtrans import create_qris_payment, get_payment_status, get_qr_code_url
 from .models import Order, OrderItem, OrderStatusHistory, TransactionNotification
-from .views import SHIPPING_COSTS, apply_payment_status
+from .payment import mark_order_paid
+from .views import SHIPPING_COSTS
 
 
 class CartView(APIView):
@@ -65,19 +65,7 @@ class CheckoutView(APIView):
             OrderItem.objects.bulk_create([OrderItem(order=order, product=p, price=p.price) for p in locked])
             Product.objects.filter(pk__in=[p.pk for p in locked]).update(is_available=False)
             OrderStatusHistory.objects.create(order=order, status=Order.Status.PENDING, note='Pesanan dibuat.')
-        try:
-            payment = create_qris_payment(order, list(order.items.select_related('product')))
-            qr_url = get_qr_code_url(payment)
-            if not qr_url:
-                raise ValueError('Midtrans tidak mengembalikan URL QRIS.')
-            order.payment_transaction_id = payment.get('transaction_id', '')
-            order.payment_qr_url = qr_url
-            order.save(update_fields=['payment_transaction_id', 'payment_qr_url'])
-        except Exception:
-            with transaction.atomic():
-                Product.objects.filter(order_items__order=order).update(is_available=True)
-                order.delete()
-            return Response({'detail': 'QRIS belum dapat dibuat.'}, status=502)
+        mark_order_paid(order)
         cart.clear()
         return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
 
@@ -137,12 +125,8 @@ class PaymentStatusView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
-        order = get_object_or_404(Order, pk=pk, buyer=request.user)
-        try:
-            payment = get_payment_status(order.order_number)
-            apply_payment_status(order, payment)
-        except Exception:
-            return Response({'detail': 'Status pembayaran belum dapat diperiksa.'}, status=502)
+        # Tanpa payment gateway: pesanan lama yang masih menunggu dilunasi.
+        order = mark_order_paid(get_object_or_404(Order, pk=pk, buyer=request.user))
         return Response(OrderSerializer(order).data)
 
 

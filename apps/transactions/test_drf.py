@@ -1,5 +1,3 @@
-from unittest.mock import patch
-
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
@@ -25,8 +23,7 @@ class TransactionAPITests(TestCase):
     def checkout(self):
         return self.client.post('/checkout/', {'address': 'Address', 'phone_number': '123', 'shipping_method': 'REGULAR', 'purchase_method': 'COD'}, format='json')
 
-    @patch('apps.transactions.api_views_drf.create_qris_payment', return_value={'transaction_id': 'payment', 'actions': [{'name': 'generate-qr-code', 'url': 'https://example.com/qr'}]})
-    def test_checkout_status_permissions_and_history(self, payment):
+    def test_checkout_status_permissions_and_history(self):
         self.add_product()
         response = self.checkout()
         self.assertEqual(response.status_code, 201)
@@ -44,11 +41,25 @@ class TransactionAPITests(TestCase):
         self.assertEqual(OrderStatusHistory.objects.filter(order_id=order_id).count(), 2)
         self.assertEqual(TransactionNotification.objects.filter(order_id=order_id, recipient=self.buyer).count(), 1)
 
-    @patch('apps.transactions.api_views_drf.create_qris_payment', side_effect=ValueError('failed'))
-    def test_payment_creation_failure_restores_product(self, payment):
+    def test_checkout_is_paid_immediately_without_a_gateway(self):
         self.add_product()
-        self.assertEqual(self.checkout().status_code, 502)
-        self.product.refresh_from_db()
-        self.assertTrue(self.product.is_available)
-        self.assertFalse(Order.objects.exists())
-        self.assertEqual(len(self.client.get('/cart/').data['items']), 1)
+        response = self.checkout()
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data['payment_status'], 'PAID')
+        self.assertIsNotNone(response.data['paid_at'])
+        self.assertEqual(response.data['payment_qr_url'], '')
+        self.assertEqual(self.client.get('/cart/').data['items'], [])
+
+    def test_payment_status_settles_a_pending_order_once(self):
+        order = Order.objects.create(buyer=self.buyer, address='A', phone_number='1', purchase_method='COD', shipping_method='REGULAR', subtotal=10000, total=13500)
+        response = self.client.post(f'/orders/{order.pk}/payment-status/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['payment_status'], 'PAID')
+        paid_at = response.data['paid_at']
+        again = self.client.post(f'/orders/{order.pk}/payment-status/')
+        self.assertEqual(again.data['paid_at'], paid_at)
+
+    def test_failed_orders_are_not_settled(self):
+        order = Order.objects.create(buyer=self.buyer, address='A', phone_number='1', purchase_method='COD', shipping_method='REGULAR', subtotal=10000, total=13500, payment_status='FAILED')
+        response = self.client.post(f'/orders/{order.pk}/payment-status/')
+        self.assertEqual(response.data['payment_status'], 'FAILED')
