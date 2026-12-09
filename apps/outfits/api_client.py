@@ -53,6 +53,7 @@ class WardrobeAPIClient:
         body = image if image is not None else (json.dumps(payload, separators=(",", ":")).encode() if payload is not None else b"")
         headers = signed_headers(self.secret, method, path, owner, body)
         headers["Content-Type"] = "application/octet-stream" if image is not None else "application/json"
+        headers["User-Agent"] = "Sirkula-Django/1.0"
         request = Request(self.base_url + path, data=body if method not in ("GET", "HEAD") else None, headers=headers, method=method)
         try:
             with build_opener(NoRedirect).open(request, timeout=self.timeout) as response:

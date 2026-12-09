@@ -51,6 +51,7 @@ class APIClientTests(SimpleTestCase):
         self.assertNotIn("test-only-secret", str(request.header_items()))
         self.assertNotIn("test-only-secret", request.full_url)
         self.assertEqual(request.get_header("X-wardrobe-owner"), "owner")
+        self.assertEqual(request.get_header("User-agent"), "Sirkula-Django/1.0")
 
     def test_errors_are_sanitized_without_exception_chaining_or_automatic_retry(self):
         for failure in (TimeoutError("secret-response"), URLError("secret-response"), HTTPError("https://wardrobe.example", 401, "secret-response", {}, None), HTTPError("https://wardrobe.example", 302, "secret-response", {}, None)):
