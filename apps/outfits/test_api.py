@@ -150,7 +150,7 @@ class MemoryAPI:
 
 
 @override_settings(OUTFITS_PROVIDER="api", WARDROBE_API_URL="https://wardrobe.example", WARDROBE_SECRET="test-only-secret-"*3,
-                   OUTFITS_PREVIEW_ENABLED=False, OUTFITS_PREVIEW_MAX_REQUESTS=0)
+                   OUTFITS_PREVIEW_ENABLED=False, OUTFITS_PREVIEW_MAX_REQUESTS=0, OUTFITS_PREVIEW_ENV="prod")
 class APIIntegrationTests(TestCase):
     def setUp(self):
         directory=TemporaryDirectory()

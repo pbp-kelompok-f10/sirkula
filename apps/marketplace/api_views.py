@@ -115,7 +115,7 @@ class SavedPlacesView(generics.ListCreateAPIView):
     @transaction.atomic
     def perform_create(self, serializer):
         user = get_user_model().objects.select_for_update().get(pk=self.request.user.pk)
-        if SavedPlace.objects.filter(user=user).count() >= 3:
+        if SavedPlace.objects.filter(user=user).count() >= SavedPlace.MAX_PER_USER:
             raise serializers.ValidationError({"detail": "A maximum of 3 places can be saved."})
         serializer.save(user=user)
 

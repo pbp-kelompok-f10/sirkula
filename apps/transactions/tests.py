@@ -123,3 +123,28 @@ class TransactionFlowTests(TestCase):
         self.assertEqual(order.admin_fee, Decimal("1000"))
         self.assertEqual(order.shipping_cost, Decimal("2500"))
         self.assertEqual(order.items.count(), 2)
+
+    def test_web_checkout_is_paid_and_goes_to_success(self):
+        self.client.force_login(self.buyer)
+        self.client.post(reverse("transactions:cart_add", args=[self.product.pk]))
+        response = self.client.post(
+            reverse("transactions:thrift_checkout"),
+            {"address": "Jl. Test", "phone_number": "0812", "purchase_method": "COD", "shipping_method": "REGULAR"},
+        )
+        self.assertRedirects(response, reverse("transactions:thrift_success"))
+        order = Order.objects.get(buyer=self.buyer)
+        self.assertEqual(order.payment_status, "PAID")
+        self.assertIsNotNone(order.paid_at)
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.is_available)
+
+    def test_old_payment_link_settles_the_order(self):
+        order = self.create_order()
+        self.client.force_login(self.buyer)
+        session = self.client.session
+        session["payment_order_id"] = order.pk
+        session.save()
+        response = self.client.get(reverse("transactions:thrift_payment"))
+        self.assertRedirects(response, reverse("transactions:thrift_success"))
+        order.refresh_from_db()
+        self.assertEqual(order.payment_status, "PAID")

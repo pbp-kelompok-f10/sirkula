@@ -129,7 +129,7 @@ class CompleteDraftTests(TestCase):
         self.assertEqual(callbacks, [])
         self.assert_original()
         self.assertFalse(WardrobePhotoCleanup.objects.exists())
-        self.assertEqual({str(p.relative_to(self.root)) for p in self.root.rglob("*") if p.is_file()}, set(self.before))
+        self.assertEqual({p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file()}, set(self.before))
 
     def test_failed_rollback_cleanup_keeps_new_file_reference_for_retry(self):
         with patch.object(WardrobeItem, "save", side_effect=IntegrityError("activation failed")):

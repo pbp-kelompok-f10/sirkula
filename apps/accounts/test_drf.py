@@ -274,9 +274,11 @@ class ApiCorsTests(APITestCase):
             '/api/v1/accounts/oauth/google/',
             HTTP_ORIGIN='http://localhost:8080',
         )
-        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Access-Control-Allow-Origin'], 'http://localhost:8080')
-        self.assertIn('Authorization', response['Access-Control-Allow-Headers'])
+        allowed = response['Access-Control-Allow-Headers'].lower()
+        self.assertIn('authorization', allowed)
+        self.assertIn('x-session-id', allowed)
 
     def test_cors_blocks_unknown_origin(self):
         response = self.client.options(

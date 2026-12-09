@@ -83,6 +83,16 @@ class MarketplaceApiTests(APITestCase):
         data["latitude"] = "91"
         self.assertEqual(self.client.post("/map/saved-places/", data, format="json").status_code, 400)
 
+    def test_saved_places_keep_six_decimal_coordinates(self):
+        self.client.force_authenticate(self.user)
+        data = {"name": "Kos", "address_label": "Depok", "latitude": "-6.362512", "longitude": "106.824331"}
+        response = self.client.post("/map/saved-places/", data, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["latitude"], "-6.362512")
+        self.assertEqual(response.data["longitude"], "106.824331")
+        data["latitude"] = "-6.1234567"
+        self.assertEqual(self.client.post("/map/saved-places/", data, format="json").status_code, 400)
+
     def test_nearby_uses_database_distance_and_filters(self):
         PredefinedLocation.objects.create(name="Center", slug="center", address_label="Here", latitude=-6.2, longitude=106.8)
         near = Store.objects.create(name="Near", slug="near", address="Here", latitude=-6.2, longitude=106.8)

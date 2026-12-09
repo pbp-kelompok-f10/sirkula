@@ -14,6 +14,7 @@ from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 import os
 from dotenv import load_dotenv
+from corsheaders.defaults import default_headers as default_cors_headers
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -39,9 +40,6 @@ SECRET_KEY = 'django-insecure-j4!273_2n7rt4_^m3ea=(&y2&-y^3p**pjb9v0u#13-%1!#s0)
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'false').lower() == 'true'
 PRODUCTION = os.getenv('PRODUCTION', 'False').lower() == 'true'
-MIDTRANS_SERVER_KEY = os.getenv('MIDTRANS_SERVER_KEY', '')
-MIDTRANS_IS_PRODUCTION = os.getenv('MIDTRANS_IS_PRODUCTION', 'False').lower() == 'true'
-MIDTRANS_QRIS_ACQUIRER = os.getenv('MIDTRANS_QRIS_ACQUIRER', 'gopay')
 
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "zayyan-ramadzaki-sirkula.pws.cs.ui.ac.id"]
 
@@ -58,6 +56,21 @@ CSRF_TRUSTED_ORIGINS = [
 CSRF_COOKIE_SECURE = PRODUCTION
 SESSION_COOKIE_SECURE = PRODUCTION
 
+# CORS for Flutter Web / local clients calling /api/ and /media/.
+CORS_URLS_REGEX = r"^/(api|media)/.*$"
+CORS_ALLOW_LOCALHOST = os.getenv("CORS_ALLOW_LOCALHOST", "true").lower() == "true"
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+CORS_ALLOWED_ORIGIN_REGEXES = (
+    [r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"] if CORS_ALLOW_LOCALHOST else []
+)
+CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = (*default_cors_headers, "x-session-id")
+CORS_EXPOSE_HEADERS = ["X-Session-Id"]
+
 
 # Application definition
 
@@ -68,6 +81,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'corsheaders',
     'rest_framework',
     'rest_framework.authtoken',
     'main.apps.MainConfig',  # Keep legacy migration history.
@@ -102,10 +116,12 @@ NPM_BIN_PATH = os.getenv('NPM_BIN_PATH', "npm")
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'sirkula.cors.ApiCorsMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     # Serve collected static assets from the application image in production.
     # This keeps /static/ working on PWS without an ephemeral filesystem mapping.
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    # Cookie-less API clients (Flutter Web) carry the session in a header.
+    'apps.core.middleware.ApiSessionHeaderMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -263,9 +279,3 @@ GOOGLE_OAUTH_CLIENT_IDS = [
     cid.strip() for cid in _raw_google_client_ids.split(",") if cid.strip()
 ]
 
-# CORS for Flutter Web clients calling /api/ endpoints.
-_raw_cors_origins = os.getenv("CORS_ALLOWED_ORIGINS", "")
-CORS_ALLOWED_ORIGINS = [
-    origin.strip().rstrip("/") for origin in _raw_cors_origins.split(",") if origin.strip()
-]
-CORS_ALLOW_LOCALHOST = os.getenv("CORS_ALLOW_LOCALHOST", "true").lower() == "true"
