@@ -15,13 +15,12 @@
             {% csrf_token %}
             <input type="hidden" name="request_key" value="{{ prompt_form.request_key.value|default_if_none:'' }}">
             {% if return_category %}<input type="hidden" name="category" value="{{ return_category }}">{% endif %}
-            <label for="mix-prompt" class="sr-only">Kebutuhan outfit</label>
-            <p id="mix-demo-help" class="sr-only">Layanan mencocokkan foto pakaian, bukan chatbot. Ketik acak untuk random; input lain memakai best. Login diperlukan untuk menyimpan riwayat.</p>
-            <div class="mix-input-wrap">
-                <input id="mix-prompt" name="prompt" type="text" required maxlength="500" placeholder="Ketik best atau acak untuk memadukan pakaian"
-                    value="{{ prompt_form.prompt.value|default_if_none:'' }}"
-                    aria-describedby="mix-demo-help{% if prompt_form.prompt.errors %} mix-prompt-errors{% endif %}"
-                    {% if prompt_form.prompt.errors %}aria-invalid="true" autofocus{% endif %}>
+            <p id="mix-demo-help" class="mix-mode-help">AI memadukan foto pakaian aktif di Lemari Virtual (minimal 1 Kaos/Kemeja/Outer dan 1 Celana berfoto). Pilih cara pencocokannya:</p>
+            <div id="mix-prompt" class="mix-mode-actions" role="group" aria-label="Mode pencocokan outfit" aria-describedby="mix-demo-help{% if prompt_form.prompt.errors %} mix-prompt-errors{% endif %}">
+                <button type="submit" name="prompt" value="Outfit terbaik" class="mix-mode-primary">Outfit terbaik</button>
+                <button type="submit" name="prompt" value="Acak outfit">Acak outfit</button>
+            </div>
+            {% if prompt_form.prompt.errors %}aria-invalid="true" autofocus{% endif %}>
                 <button type="submit" aria-label="Kirim kebutuhan outfit">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m21 3-7 18-4-8-8-4 19-6ZM10 13 21 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>

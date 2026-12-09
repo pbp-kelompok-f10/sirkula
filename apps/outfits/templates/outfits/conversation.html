@@ -27,7 +27,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
                 </button>
             </header>
-            <p class="sr-only" id="chat-demo-help">Layanan mencocokkan foto pakaian, bukan chatbot. Ketik acak untuk pilihan random; input lain memakai best.</p>
+            <p class="sr-only" id="chat-demo-help">Layanan mencocokkan foto pakaian, bukan chatbot. Pilih Outfit terbaik atau Acak outfit untuk paduan berikutnya.</p>
             <div class="chat-messages" id="chat-messages" role="log" aria-label="Pesan percakapan" aria-describedby="chat-demo-help" tabindex="0">
                 {% for message in chat_messages %}
                     <div class="chat-bubble chat-bubble-{{ message.role }}"><span class="sr-only">{% if message.role == 'user' %}Kamu{% elif message.role == 'status' %}Status aplikasi{% else %}SirkulaAI{% endif %}: </span>{{ message.content }}</div>
@@ -43,14 +43,9 @@
                     {% for error in chat_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
                     {% for field in chat_form %}{% for error in field.errors %}<p>{{ error }}</p>{% endfor %}{% endfor %}
                 </div>
-                <label for="chat-prompt" class="sr-only">Pesan untuk SirkulaAI</label>
-                <div class="mix-input-wrap">
-                    <input id="chat-prompt" name="prompt" type="text" required maxlength="500" placeholder="Ketik best atau acak untuk paduan berikutnya"
-                        value="{{ chat_form.prompt.value|default_if_none:'' }}" aria-describedby="chat-errors chat-demo-help"
-                        {% if chat_form.prompt.errors %}aria-invalid="true"{% endif %}>
-                    <button type="submit" aria-label="Kirim pesan">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m21 3-7 18-4-8-8-4 19-6ZM10 13 21 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </button>
+                <div id="chat-prompt" class="mix-mode-actions" role="group" aria-label="Paduan berikutnya" aria-describedby="chat-errors chat-demo-help">
+                    <button type="submit" name="prompt" value="Outfit terbaik" class="mix-mode-primary">Outfit terbaik</button>
+                    <button type="submit" name="prompt" value="Acak outfit">Acak outfit</button>
                 </div>
             </form>
             <aside class="chat-history-panel" id="chat-history-panel" aria-label="Riwayat percakapan" hidden>
