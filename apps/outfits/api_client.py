@@ -5,6 +5,7 @@ import json
 import re
 import time
 import uuid
+from email.utils import parsedate_to_datetime
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -16,6 +17,21 @@ class WardrobeAPIError(Exception):
     def __init__(self, message="Layanan pencocokan belum tersedia. Silakan coba kembali.", *, code="unavailable"):
         super().__init__(message)
         self.code = code
+
+
+# Seconds to add to the local clock so signatures match the AI host's clock.
+# The host only accepts a small skew and some deploy hosts (PWS) drift by minutes.
+_clock_offset = 0
+_SKEW_TOLERANCE = 30
+
+
+def _clock_offset_from(headers):
+    """Offset to the AI host's clock from its Date header, or None."""
+    try:
+        value = headers.get("Date") if headers is not None else None
+        return round(parsedate_to_datetime(value).timestamp() - time.time()) if value else None
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return None
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -49,9 +65,10 @@ class WardrobeAPIClient:
             raise WardrobeAPIError("Konfigurasi layanan pencocokan belum siap.", code="configuration")
         self.timeout = settings.OUTFITS_API_TIMEOUT_SECONDS
 
-    def request(self, owner, method, path, *, payload=None, image=None, binary=False, missing_ok=False):
+    def request(self, owner, method, path, *, payload=None, image=None, binary=False, missing_ok=False, _retried=False):
+        global _clock_offset
         body = image if image is not None else (json.dumps(payload, separators=(",", ":")).encode() if payload is not None else b"")
-        headers = signed_headers(self.secret, method, path, owner, body)
+        headers = signed_headers(self.secret, method, path, owner, body, timestamp=int(time.time()) + _clock_offset)
         headers["Content-Type"] = "application/octet-stream" if image is not None else "application/json"
         headers["User-Agent"] = "Sirkula-Django/1.0"
         request = Request(self.base_url + path, data=body if method not in ("GET", "HEAD") else None, headers=headers, method=method)
@@ -74,6 +91,15 @@ class WardrobeAPIClient:
                 return value
         except HTTPError as error:
             status = error.code
+            if status == 401 and not _retried:
+                # A rejected signature caused by clock drift: sync to the host's
+                # clock and try exactly once more. Other 401s are not retried.
+                offset = _clock_offset_from(error.headers)
+                if offset is not None and abs(offset - _clock_offset) > _SKEW_TOLERANCE:
+                    error.close()
+                    _clock_offset = offset
+                    return self.request(owner, method, path, payload=payload, image=image, binary=binary,
+                                        missing_ok=missing_ok, _retried=True)
             # Only translate known responses; never expose upstream bodies or secrets.
             reason = error.read(4096).decode("utf-8", "replace").casefold() if status == 503 and path == "/v2/previews" else ""
             error.close()
