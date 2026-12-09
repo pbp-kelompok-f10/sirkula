@@ -67,6 +67,24 @@ class LoginSerializer(serializers.Serializer):
         return attrs
 
 
+class GoogleOAuthSerializer(serializers.Serializer):
+    id_token = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    access_token = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    location = serializers.CharField(max_length=80, required=False, allow_blank=True)
+
+    def validate(self, attrs):
+        id_token = (attrs.get('id_token') or '').strip()
+        access_token = (attrs.get('access_token') or '').strip()
+        if not id_token and not access_token:
+            raise serializers.ValidationError(
+                'id_token atau access_token Google wajib diisi.'
+            )
+        attrs['id_token'] = id_token
+        attrs['access_token'] = access_token
+        attrs['location'] = (attrs.get('location') or '').strip()
+        return attrs
+
+
 class ProfileSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source='user.username', read_only=True)
     email = serializers.EmailField(source='user.email', read_only=True)

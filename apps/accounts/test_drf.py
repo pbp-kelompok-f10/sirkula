@@ -1,3 +1,5 @@
+from unittest.mock import Mock, patch
+
 from django.contrib.auth import get_user_model
 from django.test import override_settings
 from rest_framework.authtoken.models import Token
@@ -99,3 +101,188 @@ class AccountsAPITests(APITestCase):
         self.client.force_login(self.user)
         self.assertEqual(self.client.post('/logout/').status_code, 204)
         self.assertIn(self.client.get('/profile/').status_code, (401, 403))
+
+
+@override_settings(
+    ROOT_URLCONF='apps.accounts.api_urls_drf',
+    GOOGLE_OAUTH_CLIENT_IDS=['test-web-client.apps.googleusercontent.com'],
+)
+class GoogleOAuthAPITests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='alice',
+            email='alice@example.com',
+            password='A-strong-passphrase-412',
+        )
+
+    def _mock_response(self, status_code=200, payload=None):
+        resp = Mock()
+        resp.status_code = status_code
+        resp.json.return_value = payload if payload is not None else {}
+        return resp
+
+    @patch('apps.accounts.oauth.httpx.get')
+    def test_google_oauth_creates_new_user_and_returns_token(self, mock_get):
+        mock_get.return_value = self._mock_response(
+            200,
+            {
+                'iss': 'https://accounts.google.com',
+                'aud': 'test-web-client.apps.googleusercontent.com',
+                'sub': 'google-sub-123',
+                'email': 'NewUser@Gmail.com',
+                'email_verified': 'true',
+                'name': 'Budi Santoso',
+            },
+        )
+
+        response = self.client.post(
+            '/oauth/google/',
+            {'id_token': 'valid-id-token', 'location': 'Depok'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.data['created'])
+        self.assertTrue(response.data['token'])
+        user = User.objects.get(email='newuser@gmail.com')
+        self.assertFalse(user.has_usable_password())
+        self.assertEqual(user.profile.full_name, 'Budi Santoso')
+        self.assertEqual(user.profile.display_name, 'Budi Santoso')
+        self.assertEqual(user.profile.location, 'Depok')
+
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + response.data['token'])
+        self.assertEqual(self.client.get('/profile/').status_code, 200)
+
+    @patch('apps.accounts.oauth.httpx.get')
+    def test_google_oauth_logs_in_existing_user_case_insensitive(self, mock_get):
+        mock_get.return_value = self._mock_response(
+            200,
+            {
+                'iss': 'accounts.google.com',
+                'aud': 'test-web-client.apps.googleusercontent.com',
+                'sub': 'google-sub-alice',
+                'email': 'ALICE@example.com',
+                'email_verified': True,
+                'name': 'Alice Google',
+            },
+        )
+
+        response = self.client.post(
+            '/oauth/google/',
+            {'id_token': 'valid-alice-token'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.data['created'])
+        token = Token.objects.get(user=self.user)
+        self.assertEqual(response.data['token'], token.key)
+        self.assertEqual(User.objects.filter(email__iexact='alice@example.com').count(), 1)
+
+    @patch('apps.accounts.oauth.httpx.get')
+    def test_google_oauth_supports_access_token_flow(self, mock_get):
+        mock_get.side_effect = [
+            self._mock_response(
+                200,
+                {
+                    'aud': 'test-web-client.apps.googleusercontent.com',
+                    'sub': 'google-sub-web',
+                    'email': 'webuser@example.com',
+                    'email_verified': 'true',
+                },
+            ),
+            self._mock_response(
+                200,
+                {
+                    'sub': 'google-sub-web',
+                    'email': 'webuser@example.com',
+                    'email_verified': True,
+                    'name': 'Web User',
+                },
+            ),
+        ]
+
+        response = self.client.post(
+            '/oauth/google/',
+            {'access_token': 'valid-access-token'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.data['created'])
+        self.assertTrue(User.objects.filter(email='webuser@example.com').exists())
+
+    @patch('apps.accounts.oauth.httpx.get')
+    def test_google_oauth_rejects_wrong_audience_and_unverified_email(self, mock_get):
+        mock_get.return_value = self._mock_response(
+            200,
+            {
+                'iss': 'https://accounts.google.com',
+                'aud': 'other-client.apps.googleusercontent.com',
+                'email': 'hacker@example.com',
+                'email_verified': 'true',
+            },
+        )
+        wrong_aud = self.client.post('/oauth/google/', {'id_token': 'tok'}, format='json')
+        self.assertEqual(wrong_aud.status_code, 400)
+
+        mock_get.return_value = self._mock_response(
+            200,
+            {
+                'iss': 'https://accounts.google.com',
+                'aud': 'test-web-client.apps.googleusercontent.com',
+                'email': 'unverified@example.com',
+                'email_verified': 'false',
+            },
+        )
+        unverified = self.client.post('/oauth/google/', {'id_token': 'tok'}, format='json')
+        self.assertEqual(unverified.status_code, 400)
+
+    @patch('apps.accounts.oauth.httpx.get')
+    def test_google_oauth_rejects_inactive_user(self, mock_get):
+        self.user.is_active = False
+        self.user.save()
+        mock_get.return_value = self._mock_response(
+            200,
+            {
+                'iss': 'https://accounts.google.com',
+                'aud': 'test-web-client.apps.googleusercontent.com',
+                'email': 'alice@example.com',
+                'email_verified': 'true',
+            },
+        )
+        response = self.client.post('/oauth/google/', {'id_token': 'tok'}, format='json')
+        self.assertEqual(response.status_code, 400)
+
+    @override_settings(GOOGLE_OAUTH_CLIENT_IDS=[])
+    def test_google_oauth_returns_503_when_not_configured(self):
+        response = self.client.post('/oauth/google/', {'id_token': 'tok'}, format='json')
+        self.assertEqual(response.status_code, 503)
+
+    def test_google_oauth_requires_token(self):
+        response = self.client.post('/oauth/google/', {}, format='json')
+        self.assertEqual(response.status_code, 400)
+
+
+@override_settings(
+    CORS_ALLOW_LOCALHOST=True,
+    CORS_ALLOWED_ORIGINS=['https://sirkula.example.com'],
+)
+class ApiCorsTests(APITestCase):
+    def test_cors_preflight_allows_localhost_flutter_web_server(self):
+        response = self.client.options(
+            '/api/v1/accounts/oauth/google/',
+            HTTP_ORIGIN='http://localhost:8080',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Access-Control-Allow-Origin'], 'http://localhost:8080')
+        allowed = response['Access-Control-Allow-Headers'].lower()
+        self.assertIn('authorization', allowed)
+        self.assertIn('x-session-id', allowed)
+
+    def test_cors_blocks_unknown_origin(self):
+        response = self.client.options(
+            '/api/v1/accounts/oauth/google/',
+            HTTP_ORIGIN='https://evil.example.com',
+        )
+        self.assertNotIn('Access-Control-Allow-Origin', response)

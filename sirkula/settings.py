@@ -268,3 +268,14 @@ MARKETPLACE_DEFAULT_CENTER = (-6.186486, 106.834091)
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "accounts:me"
 LOGOUT_REDIRECT_URL = "core:home"
+
+# Google OAuth client IDs allowed to authenticate via /api/v1/accounts/oauth/google/.
+# Accepts comma-separated client IDs (e.g., Web, Android, iOS client IDs).
+_raw_google_client_ids = os.getenv(
+    "GOOGLE_OAUTH_CLIENT_IDS",
+    os.getenv("GOOGLE_OAUTH_CLIENT_ID", ""),
+)
+GOOGLE_OAUTH_CLIENT_IDS = [
+    cid.strip() for cid in _raw_google_client_ids.split(",") if cid.strip()
+]
+
