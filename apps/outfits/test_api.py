@@ -3,13 +3,14 @@ from email.message import Message as Headers
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError, URLError
 from uuid import uuid4
 import hashlib
 import hmac
 import json
 import random
+import time
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
@@ -62,6 +63,40 @@ class APIClientTests(SimpleTestCase):
                 self.assertNotIn("secret-response", str(raised.exception))
                 self.assertTrue(raised.exception.__suppress_context__)
                 self.assertEqual(opener.return_value.open.call_count, 1)
+
+    def test_clock_skew_401_resyncs_from_date_header_and_retries_once(self):
+        from email.utils import formatdate
+        from apps.outfits import api_client
+        self.addCleanup(setattr, api_client, "_clock_offset", 0)
+        api_client._clock_offset = 0
+        ahead = formatdate(time.time() + 600, usegmt=True)
+        response = MagicMock(status=200)
+        response.read.return_value = b"{}"
+        with patch("apps.outfits.api_client.build_opener") as opener:
+            opener.return_value.open.side_effect = [
+                HTTPError("https://wardrobe.example", 401, "skew", {"Date": ahead}, None),
+                MagicMock(__enter__=MagicMock(return_value=response), __exit__=MagicMock(return_value=False)),
+            ]
+            WardrobeAPIClient().request("owner", "GET", "/v2/items")
+            first, second = (call.args[0] for call in opener.return_value.open.call_args_list)
+        skew = int(second.get_header("X-wardrobe-time")) - int(first.get_header("X-wardrobe-time"))
+        self.assertTrue(590 <= skew <= 610, skew)
+        self.assertNotEqual(first.get_header("X-wardrobe-nonce"), second.get_header("X-wardrobe-nonce"))
+
+    def test_clock_skew_retry_happens_only_once(self):
+        from email.utils import formatdate
+        from apps.outfits import api_client
+        self.addCleanup(setattr, api_client, "_clock_offset", 0)
+        api_client._clock_offset = 0
+        with patch("apps.outfits.api_client.build_opener") as opener:
+            def reject(*args, **kwargs):
+                # The host keeps reporting a different clock: give up after one retry.
+                drift = 600 * (opener.return_value.open.call_count + 1)
+                raise HTTPError("https://wardrobe.example", 401, "bad", {"Date": formatdate(time.time() + drift, usegmt=True)}, None)
+            opener.return_value.open.side_effect = reject
+            with self.assertRaises(WardrobeAPIError):
+                WardrobeAPIClient().request("owner", "GET", "/v2/items")
+            self.assertEqual(opener.return_value.open.call_count, 2)
 
     def test_insecure_or_ambiguous_base_urls_and_missing_secret_are_rejected(self):
         for url in ("http://wardrobe.example", "https://user:password@wardrobe.example", "https://wardrobe.example/api", "https://wardrobe.example?token=1", ""):
