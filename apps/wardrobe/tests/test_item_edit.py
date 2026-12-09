@@ -46,7 +46,7 @@ class ItemEditTests(TestCase):
         self.assertEqual(self.item.name, "Kaos Awal")
         self.assertEqual(self.item.category_id, self.category.pk)
         self.assertEqual(list(self.item.images.values_list("id", "position")), [(p.pk, p.position) for p in self.photos])
-        files = {str(p.relative_to(self.root)): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        files = {p.relative_to(self.root).as_posix(): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         self.assertEqual(files, self.before)
 
     def test_edit_name_category_without_upload_preserves_photo_ids(self):

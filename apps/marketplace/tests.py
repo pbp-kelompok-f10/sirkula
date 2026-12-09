@@ -195,6 +195,18 @@ class SavedPlaceApiTests(TestCase):
         self.assertEqual(place.user, self.user)
         self.assertEqual(place.name, "Blok M Square")
 
+    def test_create_rejects_a_fourth_saved_place(self):
+        payload = {"name": "Tempat", "address_label": "Jakarta", "notes": "", "latitude": -6.2, "longitude": 106.8}
+        url = reverse("marketplace:api_saved_places")
+        statuses = [
+            self.client.post(url, data=json.dumps(payload), content_type="application/json").status_code
+            for _ in range(3)
+        ]
+
+        # Pengguna sudah punya satu tempat dari setUpTestData.
+        self.assertEqual(statuses, [201, 201, 400])
+        self.assertEqual(SavedPlace.objects.filter(user=self.user).count(), 3)
+
     def test_create_returns_field_errors_for_invalid_coordinates(self):
         response = self.client.post(
             reverse("marketplace:api_saved_places"),

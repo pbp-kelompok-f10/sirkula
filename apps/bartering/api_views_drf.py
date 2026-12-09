@@ -89,9 +89,18 @@ class OfferAction(APIView):
                     Product.objects.filter(pk__in=ids).update(is_available=False)
                 else:
                     offer.status = BarterOffer.Status.REJECTED if action == 'reject' else BarterOffer.Status.CANCELLED
+            elif action == 'agree_mou':
+                if offer.status not in (BarterOffer.Status.PENDING, BarterOffer.Status.ACCEPTED):
+                    return Response({'detail': 'MoU hanya dapat disetujui sebelum pengiriman.'}, status=400)
+                field = 'proposer_mou_agreed_at' if offer.proposer_id == request.user.pk else 'recipient_mou_agreed_at'
+                if getattr(offer, field) is None:
+                    setattr(offer, field, timezone.now())
             elif action == 'shipping':
                 if offer.status not in (BarterOffer.Status.ACCEPTED, BarterOffer.Status.SHIPPING):
                     return Response({'detail': 'Barter belum siap dikirim.'}, status=400)
+                mou_field = 'proposer_mou_agreed_at' if offer.proposer_id == request.user.pk else 'recipient_mou_agreed_at'
+                if getattr(offer, mou_field) is None:
+                    return Response({'detail': 'Setujui MoU barter sebelum mengirim resi.', 'code': 'mou_required'}, status=400)
                 serializer = TrackingSerializer(data=request.data)
                 serializer.is_valid(raise_exception=True)
                 field = 'proposer_tracking_number' if offer.proposer_id == request.user.pk else 'recipient_tracking_number'

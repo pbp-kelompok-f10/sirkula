@@ -263,10 +263,8 @@ def saved_places(request):
     if not request.user.is_authenticated:
         return _map_error("Authentication is required to manage saved places.", status=401)
 
-    if request.method == "POST":
-        saved = SavedPlace.objects.get(user=request.user)
-        if (saved.limit()):
-            raise ValueError("Can't add more than 3")
+    if request.method == "POST" and SavedPlace.objects.filter(user=request.user).count() >= SavedPlace.MAX_PER_USER:
+        return _map_error("Maksimal 3 tempat tersimpan per akun.")
 
     if request.method == "GET":
         return JsonResponse(

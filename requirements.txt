@@ -13,6 +13,7 @@ Pillow
 httpx
 # django-storages
 djangorestframework~=3.18.3
+django-cors-headers~=4.7.0
 
 # tailwind (as in documentation)
 django-tailwind[cookiecutter,honcho,reload]

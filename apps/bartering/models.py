@@ -45,6 +45,8 @@ class BarterOffer(models.Model):
     recipient_tracking_number = models.CharField(max_length=100, blank=True)
     proposer_received = models.BooleanField(default=False)
     recipient_received = models.BooleanField(default=False)
+    proposer_mou_agreed_at = models.DateTimeField(blank=True, null=True)
+    recipient_mou_agreed_at = models.DateTimeField(blank=True, null=True)
 
     class Meta:
         ordering = ["-created_at"]
