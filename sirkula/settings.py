@@ -58,6 +58,19 @@ CSRF_TRUSTED_ORIGINS = [
 CSRF_COOKIE_SECURE = PRODUCTION
 SESSION_COOKIE_SECURE = PRODUCTION
 
+# CORS for Flutter Web / local clients calling /api/ and /media/.
+CORS_URLS_REGEX = r"^/(api|media)/.*$"
+CORS_ALLOW_LOCALHOST = os.getenv("CORS_ALLOW_LOCALHOST", "true").lower() == "true"
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+CORS_ALLOWED_ORIGIN_REGEXES = (
+    [r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"] if CORS_ALLOW_LOCALHOST else []
+)
+CORS_ALLOW_CREDENTIALS = True
+
 
 # Application definition
 
@@ -68,6 +81,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'corsheaders',
     'rest_framework',
     'rest_framework.authtoken',
     'main.apps.MainConfig',  # Keep legacy migration history.
@@ -102,6 +116,7 @@ NPM_BIN_PATH = os.getenv('NPM_BIN_PATH', "npm")
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     # Serve collected static assets from the application image in production.
     # This keeps /static/ working on PWS without an ephemeral filesystem mapping.
     'whitenoise.middleware.WhiteNoiseMiddleware',
