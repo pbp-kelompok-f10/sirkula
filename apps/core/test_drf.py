@@ -13,6 +13,13 @@ class ReviewAPITests(APITestCase):
         self.assertEqual(response.status_code, 201)
         pk = response.data["id"]
         self.assertEqual(self.client.post("/api/v1/core/reviews/", {"content": "Another review"}, format="json").status_code, 400)
+        self.client.force_authenticate(other)
+        self.assertFalse(self.client.get(f"/api/v1/core/reviews/{pk}/").data["liked"])
+        self.client.put(f"/api/v1/core/reviews/{pk}/like/")
+        self.assertTrue(self.client.get(f"/api/v1/core/reviews/{pk}/").data["liked"])
+        self.client.delete(f"/api/v1/core/reviews/{pk}/like/")
+        self.assertFalse(self.client.get(f"/api/v1/core/reviews/{pk}/").data["liked"])
+        self.client.force_authenticate(user)
         self.assertEqual(self.client.put(f"/api/v1/core/reviews/{pk}/like/").status_code, 403)
         self.client.force_authenticate(other)
         self.assertEqual(self.client.patch(f"/api/v1/core/reviews/{pk}/", {"content": "Changed review"}, format="json").status_code, 403)
