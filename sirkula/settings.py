@@ -14,6 +14,7 @@ from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 import os
 from dotenv import load_dotenv
+from corsheaders.defaults import default_headers as default_cors_headers
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -70,6 +71,8 @@ CORS_ALLOWED_ORIGIN_REGEXES = (
     [r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"] if CORS_ALLOW_LOCALHOST else []
 )
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = (*default_cors_headers, "x-session-id")
+CORS_EXPOSE_HEADERS = ["X-Session-Id"]
 
 
 # Application definition
@@ -120,6 +123,8 @@ MIDDLEWARE = [
     # Serve collected static assets from the application image in production.
     # This keeps /static/ working on PWS without an ephemeral filesystem mapping.
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    # Cookie-less API clients (Flutter Web) carry the session in a header.
+    'apps.core.middleware.ApiSessionHeaderMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
