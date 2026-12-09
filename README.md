@@ -7,14 +7,37 @@
   </a>
 </p>
 
-<p align="center" style="color: #c3e3d6"><b>PBP Midterm Project - Kelompok F10</b></p>
 <p align="center">
-  <a href="https://www.djangoproject.com/"><img alt="django" src="https://img.shields.io/badge/Django-092E20?style=flat&logo=django&logoColor=white" /></a>
-  <a href="https://www.python.org"><img alt="html" src="https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white" /></a>
-  <a href="https://www.python.org"><img alt="css" src="https://img.shields.io/badge/-CSS-1572B6?style=flat-square&logo=css&logoColor=white" /></a>
-  <a href="https://www.python.org"><img alt="django" src="https://shields.io/badge/JavaScript-F7DF1E?logo=JavaScript&logoColor=white&style=flat" /></a>
-  <a href="https://sqlite.org"><img alt="postgresql" src="https://img.shields.io/badge/postgresql-4169e1?style=flat&logo=postgresql&logoColor=white" /></a>
+  <a href="https://www.python.org"><img alt="Python" src="https://img.shields.io/badge/Python-3.11+-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=python"></a>
+  <a href="https://www.djangoproject.com"><img alt="Django" src="https://img.shields.io/badge/Django-5.2-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=django"></a>
+  <a href="https://www.django-rest-framework.org"><img alt="Django REST Framework" src="https://img.shields.io/badge/DRF-3.18-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=django"></a>
+  <a href="https://www.postgresql.org"><img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-prod-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=postgresql"></a>
+  <a href="https://sqlite.org"><img alt="SQLite" src="https://img.shields.io/badge/SQLite-dev-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=sqlite"></a>
+  <a href="https://tailwindcss.com"><img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-v4-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=tailwindcss"></a>
+  <br>
+  <a href="https://maplibre.org"><img alt="MapLibre" src="https://img.shields.io/badge/MapLibre_GL-OpenFreeMap-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=maplibre"></a>
+  <a href="https://nominatim.org"><img alt="OpenStreetMap" src="https://img.shields.io/badge/OpenStreetMap-Nominatim-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=openstreetmap"></a>
+  <a href="#-ai-stylist"><img alt="AI Stylist" src="https://img.shields.io/badge/AI_Stylist-OpenRouter-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=openai"></a>
+  <a href="https://developers.google.com/identity"><img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth_2.0-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=google"></a>
+  <a href="https://zayyan-ramadzaki-sirkula.pws.cs.ui.ac.id"><img alt="PWS" src="https://img.shields.io/badge/Deploy-PWS_Fasilkom_UI-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=icloud"></a>
+  <br>
+  <a href="https://github.com/pbp-kelompok-f10/sirkula/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/pbp-kelompok-f10/sirkula?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=github"></a>
+  <a href="https://github.com/pbp-kelompok-f10/sirkula/issues"><img alt="Issues" src="https://img.shields.io/github/issues/pbp-kelompok-f10/sirkula?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=github"></a>
+  <a href="https://github.com/pbp-kelompok-f10/sirkula/pulls"><img alt="Pull requests" src="https://img.shields.io/github/issues-pr/pbp-kelompok-f10/sirkula?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=github"></a>
+  <a href="https://github.com/pbp-kelompok-f10/sirkula"><img alt="Repo size" src="https://img.shields.io/github/repo-size/pbp-kelompok-f10/sirkula?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=git"></a>
+  <a href="https://github.com/pbp-kelompok-f10/sirkula-mobile"><img alt="Sirkula Mobile" src="https://img.shields.io/badge/Mobile_app-sirkula----mobile-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=flutter"></a>
+  <a href="#%EF%B8%8F-kontribusi"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-3f7a55?style=for-the-badge&labelColor=1c472f&color=3f7a55&logoColor=white&logo=git"></a>
 </p>
+
+<p align="center">
+  <a href="https://youtu.be/n4m08gA4MXA">
+    <img src="https://img.youtube.com/vi/n4m08gA4MXA/hqdefault.jpg" alt="Video demo Sirkula" width="640">
+  </a>
+  <br>
+  <sub>▶️ <b><a href="https://youtu.be/n4m08gA4MXA">Tonton video demo Sirkula di YouTube</a></b></sub>
+</p>
+
+<p align="center"><b>PBP Project — Kelompok F10</b><br>Web app &amp; REST API backend untuk <a href="https://github.com/pbp-kelompok-f10/sirkula-mobile">Sirkula Mobile</a></p>
 
 <pre align="center">
 ANGGOTA KELOMPOK:
@@ -33,19 +56,20 @@ Fashion menjadi fokus utama Sirkula. Melalui pengembangan AI Stylist, kami ingin
 Proyek ini dikembangkan oleh Kelompok F10 untuk Proyek Tengah Semester mata kuliah Pemrograman Berbasis Platform di Fakultas Ilmu Komputer, Universitas Indonesia.
 
 ## 🎨 Features
-Sirkula masih dalam pengembangan. Berikut cakupan fitur yang menjadi fokus proyek.
-
 | Modul | Cakupan |
 | --- | --- |
-| **Marketplace** | Katalog dan detail barang yang ditawarkan pengguna. |
-| **Discovery Map** | Pencarian produk dan toko berdasarkan lokasi, radius, dan kata kunci. |
-| **Transaksi dan barter** | Alur pembelian dan pertukaran barang, termasuk status serta riwayat transaksi. |
-| **Personal Wardrobe** | Pengelolaan koleksi pakaian pribadi dalam lemari digital. |
-| **AI Stylist** | Pengembangan rekomendasi dan visualisasi outfit berdasarkan koleksi pakaian pengguna. |
-| **Akun dan profil** | Autentikasi dan pengelolaan profil pengguna. |
+| **Marketplace** | Katalog, detail, dan pengelolaan produk milik sendiri (CRUD + galeri). Penjual tidak dapat membeli produknya sendiri. |
+| **Discovery Map** | Pencarian produk dan toko berdasarkan lokasi, radius, dan kata kunci, plus tempat tersimpan. |
+| **Transaksi** | Keranjang, checkout, status pesanan, dan notifikasi. **Tanpa payment gateway:** pesanan langsung berstatus lunas saat checkout, dan stok dikembalikan bila pesanan dibatalkan. |
+| **Barter** | Penawaran tukar barang dengan aksi terima, tolak, batal, kirim, dan diterima. |
+| **Personal Wardrobe** | Lemari digital dengan kategori dan foto privat. |
+| **AI Stylist** | Pencocokan outfit dari koleksi wardrobe dan preview gambar outfit yang dibuat AI. |
+| **Akun dan profil** | Registrasi, login email/password, login Google (OAuth), ganti password, avatar, dan ulasan. |
+| **REST API** | Endpoint DRF di `/api/v1/` yang dipakai oleh aplikasi [Sirkula Mobile](https://github.com/pbp-kelompok-f10/sirkula-mobile). |
 
 ## 💻 Tech Stack
-- **Backend:** Python dan Django
+- **Backend:** Python, Django 5.2, dan Django REST Framework (Token auth)
+- **CORS:** django-cors-headers untuk Flutter Web
 - **Antarmuka:** Django Templates, HTML, dan JavaScript
 - **Styling:** Tailwind CSS
 - **Database:** SQLite untuk pengembangan lokal dan PostgreSQL untuk produksi
@@ -116,7 +140,18 @@ PRODUCTION=False
 
 Berkas contoh memuat konfigurasi development dan production. Pastikan `DEBUG` dan `PRODUCTION` hanya didefinisikan satu kali dengan nilai yang sesuai.
 
-Sesuaikan `NPM_BIN_PATH` dengan lokasi pnpm pada perangkat. Isi konfigurasi layanan eksternal jika fitur terkait akan digunakan. Simpan kredensial di `.env` dan jangan sertakan dalam commit.
+Sesuaikan `NPM_BIN_PATH` dengan lokasi pnpm pada perangkat. Simpan kredensial di `.env` dan jangan sertakan dalam commit.
+
+| Variable | Kegunaan |
+| --- | --- |
+| `WARDROBE_PRIVATE_ROOT` | Folder absolut **di luar repositori** untuk foto wardrobe privat. |
+| `WARDROBE_API_URL`, `WARDROBE_SECRET` | Alamat dan secret layanan AI Stylist. Minta secret ke pengelola; jangan di-commit. |
+| `OUTFITS_PREVIEW_*` | Mengaktifkan preview outfit dan batas kuota per pengguna maupun global. |
+| `GOOGLE_OAUTH_CLIENT_IDS` | Client ID Google (Web/Android/iOS, dipisah koma) untuk login Google. |
+| `CORS_ALLOW_LOCALHOST`, `CORS_ALLOWED_ORIGINS` | Mengizinkan Flutter Web mengakses `/api/` dan `/media/`. |
+| `NOMINATIM_BASE_URL`, `IP_GEOLOCATION_URL`, ... | Provider Discovery Map (lihat bagian [Discovery Map](#-discovery-map)). |
+
+Pembayaran tidak memerlukan konfigurasi apa pun: Sirkula tidak memakai payment gateway, sehingga checkout langsung menandai pesanan sebagai lunas.
 
 ### 5. Build stylesheet
 
@@ -136,7 +171,26 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Aplikasi dapat diakses di [localhost:8000](http://localhost:8000/).
+Aplikasi dapat diakses di [localhost:8000](http://localhost:8000/), dan REST API di `http://localhost:8000/api/v1/`.
+
+### 7. Isi data demo (seeding)
+
+Satu perintah untuk mengisi semua data yang bisa diakses pengguna: akun demo, produk marketplace, dan kategori wardrobe. Lokasi Jabodetabek untuk Discovery Map sudah terisi otomatis lewat migrasi.
+
+```bash
+python manage.py seed_demo
+```
+
+| Akun | Nama toko | Lokasi | Produk |
+| --- | --- | --- | --- |
+| `sirkula.demo@example.com` | Toko Sirkula | Depok | 30 |
+| `penguji1@example.com` | Penguji Satu | Depok | 10 |
+| `penguji2@example.com` | Penguji Dua | Jakarta Selatan | 10 |
+
+Password default semua akun adalah `Sirkula-Uji-2026`; ganti dengan `--password <password-baru>`. Perintah ini aman dijalankan berulang kali: akun yang sudah ada hanya diperbarui, tidak diduplikasi.
+
+> [!IMPORTANT]
+> Setiap redeploy di PWS mengosongkan data. Setelah `git push pws main` selesai di-build, buka terminal PWS lalu jalankan `python manage.py seed_demo` lagi.
 
 ## 🗂️ Struktur proyek
 
@@ -199,10 +253,10 @@ python manage.py check
 python manage.py makemigrations --check --dry-run
 ```
 
-Jalankan pengujian Discovery Map:
+Jalankan seluruh pengujian backend:
 
 ```bash
-python manage.py test apps.marketplace.tests
+python manage.py test
 ```
 
 Periksa sintaks JavaScript:
@@ -251,7 +305,10 @@ Untuk perubahan besar, buka issue terlebih dahulu agar pendekatan dan ruang ling
 Target utama dari platform ini adalah mahasiswa dan generasi Z yang tertarik pada bidang fashion, namun ingin memanfaatkan pakaian yang sudah mereka miliki sekaligus mencari pilihan fashion yang terjangkau. Platform ini ditujukan bagi pengguna yang ingin mengeksplorasi gaya berpakaian dan mendapatkan inspirasi outfit untuk berbagai aktivitas, seperti kuliah, berkumpul bersama teman, maupun menghadiri acara tertentu, tanpa harus selalu membeli pakaian baru.
 
 ## 📎 Tautan
-Sejauh ini kami masih melakukan eksplorasi design system seperti warna, tone, dan project branding. [Tautan Figma dapat diakses disini.](https://www.figma.com/design/TyoL1i8RIAmSWF3XUgPpNu/PBP-ZBMRI?node-id=0-1&p=f&t=d6ULHADOhbWBseQy-0)
+- **Video demo:** https://youtu.be/n4m08gA4MXA
+- **Deployment PWS:** https://zayyan-ramadzaki-sirkula.pws.cs.ui.ac.id
+- **Aplikasi mobile:** https://github.com/pbp-kelompok-f10/sirkula-mobile
+- **Figma:** [Design system dan branding Sirkula](https://www.figma.com/design/TyoL1i8RIAmSWF3XUgPpNu/PBP-ZBMRI?node-id=0-1&p=f&t=d6ULHADOhbWBseQy-0)
 
 ## AI Disclosure 
 Kami menggunakan AI sebagai alat yang membantu dan menjadi partner dalam melakukan pengerjaan proyek sirkula (PBP) ini. Dalam penggunannya kami melakukan diskusi, brainstorming, bantuan kode untuk sintaks dan copy paste dalam hal yang kompleks, serta harness hanya untuk bagian kompleks dan memakan banyak waktu.
